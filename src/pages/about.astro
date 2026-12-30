@@ -1,0 +1,45 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import portrait from '../assets/semilore-atolagbe.jpg';
+import { SITE } from '../data/site.ts';
+const story = [
+  { when: 'Before the job titles', title: "Helicopters that never flew", text: ["It starts with taking things apart to see what was inside them. Spare parts became remote control cars. Then helicopters, which never got off the ground, and got rebuilt anyway.", "The flying was never the point. Finding out how the thing worked was."] },
+  { when: '2021', title: 'The first workflow', text: ["My first operations job was an internship at Floorkraft, a flooring company in Abuja. The work was scattered across calls and messages, so I moved it onto Trello and set up rules for assignments, deadlines and follow-ups.", "It was my first lesson in something I still believe: the process is a product too."] },
+  { when: '2022 to 2024', title: 'The remote years', text: ["Client web projects at Webmet Creatives, then executive work at Ethnicart, vetting Canadian food vendors and preparing pitch materials. The companies were different and the job underneath was the same. Be the person who knows what is happening and what happens next."] },
+  { when: '2023 to 2024', title: 'Two apps and a hard lesson', text: ["At VyneStudios I worked on two Web3 apps that launched on Google Play, and wrote an early version of VyneChain in Flutter.", "The dashboard said our user numbers were climbing, until it turned out to be counting wallet addresses and not people. That became an essay."], link: { text: 'How I Think About Data as a PM Who Builds Things', href: '/writing/how-i-think-about-data/' } },
+  { when: '2024', title: 'The engineering degree', text: ["A B.Eng. in Mechanical Engineering from the Federal University of Technology, Minna. I don't design machines for a living, but the training stayed: systems, tolerances, and what breaks under load."] },
+  { when: '2025', title: 'Two companies at once', text: ["At Ortho Technologies I was Product Manager. I interviewed users of a product called MyQRMenu, tested it by hand, and coordinated marketing across seven products.", "In the same stretch I went back to Floorkraft as Project Manager, moved the whole company from WhatsApp to one shared way of working, and led a stock count that found more than 1,000 cartons unaccounted for."], link: { text: 'The Floorkraft case study', href: '/library/floorkraft/' } },
+  { when: '2026', title: 'The tool that did not exist', text: ["Every one of those jobs came back to the same thing: a business holding five versions of the same number, with no way to agree on one. So I built Moonframe, with AI assistance, and it is now used in operations at Floorkraft's Abuja branch.", "I also completed a Data Analytics Certificate, began a postgraduate diploma in Computer Science, and took on Floorkraft's IT."], link: { text: 'The Moonframe case study', href: '/library/moonframe/' } },
+];
+const schema = { '@type': 'AboutPage', url: Astro.url.href, mainEntity: { '@type': 'Person', name: SITE.name, url: Astro.site!.href, alumniOf: 'Federal University of Technology, Minna', sameAs: [SITE.linkedin, SITE.github] } };
+---
+<Base title="About" description="Semilore Atolagbe trained as a mechanical engineer and works across business operations, systems and technology in Abuja, Nigeria." schema={schema}>
+  <div class="page">
+    <header class="top">
+      <div><h1>I take things apart to see how they work.</h1>
+        <p class="lede">These days the things are businesses: how a job moves from one person to the next, where a number comes from, and why it stopped being true somewhere along the way.</p>
+        <p class="lede">I trained as a mechanical engineer. I now work across business operations, systems and technology in Abuja, and I am studying for a postgraduate diploma in Computer Science.</p></div>
+      <Image src={portrait} alt="Semilore Atolagbe" widths={[320, 640]} sizes="(max-width: 48rem) 60vw, 320px" width={320} loading="eager" />
+    </header>
+    <section class="how" aria-labelledby="how"><h2 id="how">How I work</h2>
+      <dl>
+        <div><dt>I look at the work before the software.</dt><dd>Software can't settle how a job should move from one person to the next. That conversation comes first.</dd></div>
+        <div><dt>I follow the handovers.</dt><dd>Things rarely go wrong while someone is holding them. They go wrong as they pass from one person to the next.</dd></div>
+        <div><dt>I explain it until it's ordinary.</dt><dd>If a team can only use a system while I'm in the room, it isn't finished.</dd></div>
+      </dl></section>
+    <section aria-labelledby="story"><h2 id="story">How I got here</h2>
+      <ol class="story">{story.map((c) => <li><p class="when">{c.when}</p><div><h3>{c.title}</h3>{c.text.map((t) => <p>{t}</p>)}{c.link && <p><a href={c.link.href}>{c.link.text}</a></p>}</div></li>)}</ol></section>
+    <section class="also" aria-labelledby="also"><h2 id="also">Outside the job</h2>
+      <div><p>I like problems with a trail to follow, which is why I write my practice analyses as <a href="/cases/">detective case files</a>. I have co-organised two React Native Nigeria events, and I publish some of what I build as open source, including <a href="/library/jotstak/">Jotstak</a>.</p>
+      <p>My full work history and CV are on the <a href="/experience/">Experience</a> page.</p></div></section>
+  </div>
+</Base>
+<style>
+  .page > .top { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); gap: clamp(2rem, 7vw, 7rem); align-items: end; } .top > div { max-width: 46rem; } .top .lede + .lede { margin-top: 1rem; } .top img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 10%; border-radius: 2px; }
+  section { margin-top: clamp(3.5rem, 8vw, 6rem); border-top: 1px solid var(--rule); padding-top: 2.2rem; } h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); }
+  .how dl { margin: 1.8rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.8rem clamp(1.5rem, 4vw, 3.5rem); } dt { font-family: var(--serif); font-weight: 600; font-size: 1.15rem; line-height: 1.3; } dd { margin: .5rem 0 0; }
+  .story { list-style: none; margin: 1rem 0 0; padding: 0; } .story li { display: grid; grid-template-columns: 13.5rem minmax(0, 40rem); gap: .3rem clamp(2rem, 6vw, 6rem); padding: 1.7rem 0; } .story li + li { border-top: 1px solid var(--rule); } .when { color: var(--soft); } h3 { font-size: 1.35rem; } .story p + p, h3 + p { margin-top: .6rem; }
+  .also { display: grid; grid-template-columns: 13.5rem minmax(0, 40rem); gap: 1rem clamp(2rem, 6vw, 6rem); } .also h2 { font-size: 1.5rem; } .also p + p { margin-top: 1rem; }
+  @media (max-width: 48rem) { .page > .top, .story li, .also { grid-template-columns: 1fr; } .top img { width: 60vw; } }
+</style>

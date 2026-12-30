@@ -1,0 +1,65 @@
+---
+import fs from 'node:fs';
+import type { Book } from '../shelf/types.ts';
+import { arrange, hitBox, FRAME, PICTURE_PAD } from '../shelf/layout.ts';
+import { shelfStamp } from '../data/library.ts';
+interface Props { books: Book[] }
+const { books } = Astro.props;
+const wide = arrange(books, 'wide'), narrow = arrange(books, 'narrow');
+for (const id of new Set([...wide.dropped, ...narrow.dropped])) console.warn(`The shelf is full: "${id}" is only in the Library on some screens.`);
+
+// The still picture is only used if it was taken of exactly these books
+const stamp = shelfStamp(books), file = 'public/shelf/stamp.txt';
+const picture = fs.existsSync(file) && fs.readFileSync(file, 'utf8').trim() === stamp;
+fs.mkdirSync('.astro', { recursive: true }); fs.writeFileSync('.astro/shelf-stamp', stamp);
+if (!picture) console.warn('The picture of the shelf is out of date. Run: npm run poster');
+
+const vars = (id: string) => {
+  const w = wide.books.find((b) => b.id === id), n = narrow.books.find((b) => b.id === id), out: string[] = [];
+  for (const [k, p, kind] of [['w', w, 'wide'], ['n', n, 'narrow']] as const) {
+    if (!p) { out.push(`--${k}d:none`); continue; }
+    const h = hitBox(kind, p); out.push(`--${k}l:${h.left}%`, `--${k}t:${h.top}%`, `--${k}w:${h.width}%`, `--${k}h:${h.height}%`);
+  }
+  return out.join(';');
+};
+const tiers = [{ id: 'works', title: 'Works & Builds' }, { id: 'writing', title: 'Writing & Reads' }] as const;
+---
+<section id="library" class:list={['shelf', { drawn: !picture }]} aria-label="Bookshelf" style={`--rw:${FRAME.wide.w / FRAME.wide.h};--rn:${FRAME.narrow.w / FRAME.narrow.h};--pad:${PICTURE_PAD.wide * 100}%`}>
+  <div class="frame">
+    {picture && <picture class="still">
+      <source media="(max-width: 47.99rem)" srcset={`/shelf/narrow.webp?${stamp}`} width="1020" height="1590">
+      <img src={`/shelf/wide.webp?${stamp}`} width="2088" height="1590" alt="" loading="lazy" decoding="async">
+    </picture>}
+    {tiers.map((t) => <div class="tier">
+      <h2 class="sr">{t.title}</h2>
+      <ul>{books.filter((b) => b.tier === t.id).map((b) => <li><a class="spine" href={b.href} data-book={b.id} style={`${vars(b.id)};--cloth:${b.design.cloth};--foil:${b.design.foil}`}><span>{b.title}</span><span class="sr">, {b.label}</span></a></li>)}</ul>
+    </div>)}
+  </div>
+  <canvas aria-hidden="true"></canvas>
+  <script is:inline type="application/json" id="shelf-books" set:html={JSON.stringify(books).replace(/</g, '\\u003c')} />
+</section>
+<style is:global>
+  .shelf { position: relative; }
+  .frame { position: relative; margin-inline: auto; aspect-ratio: var(--rw); width: min(100%, calc(max(100svh - 0.5rem, 38rem) * var(--rw)), 82rem); }
+  .still img { position: absolute; top: 0; left: calc(-1 * var(--pad)); width: calc(100% + 2 * var(--pad)); max-width: none; height: 100%; }
+  .shelf canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  .shelf.live canvas { opacity: 1; }
+  .shelf.live .still { opacity: 0; transition: opacity .3s .45s; }
+  .shelf canvas.held { position: fixed; z-index: 60; transition: none; }
+  .tier ul { list-style: none; margin: 0; padding: 0; }
+  .spine { position: absolute; z-index: 2; left: var(--wl); top: var(--wt); width: var(--ww); height: var(--wh); display: var(--wd, block); border-radius: 3px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .spine span:first-child { position: absolute; inset: 0; opacity: 0; }
+  .spine:focus-visible { outline: 3px solid var(--gilt); outline-offset: 2px; box-shadow: 0 0 0 7px rgb(20 10 4 / .75); }
+  /* Before the 3D version is ready, or without it: a quiet lift of light */
+  .shelf:not(.live) .spine { transition: background-color .25s; }
+  .shelf:not(.live):not(.drawn) .spine:hover { background: rgb(255 236 200 / .16); }
+  /* No picture yet: plain spines, still readable and still in the right place */
+  .drawn:not(.live) .frame::before { content: ''; position: absolute; inset: 5% 3.4% 0; background: linear-gradient(#5a3b26 0 0) 0 49%/100% 5.3% no-repeat, #2a1a10; border: 1.6rem solid #5a3b26; }
+  .drawn:not(.live) .spine { background: var(--cloth); color: var(--foil); }
+  .drawn:not(.live) .spine span:first-child { opacity: 1; writing-mode: vertical-rl; display: grid; place-items: center; text-align: center; font: 600 clamp(.7rem, 1.2vw, 1rem)/1.15 var(--serif); padding: .5rem 0; }
+  @media (max-width: 47.99rem) {
+    .frame { aspect-ratio: var(--rn); width: min(100%, 36rem); }
+    .still img { left: 0; width: 100%; }
+    .spine { left: var(--nl); top: var(--nt); width: var(--nw); height: var(--nh); display: var(--nd, block); }
+  }
+</style>

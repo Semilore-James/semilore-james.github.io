@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+tools/blender/.bake/
+tools/blender/*.blend1
+test-results/
+playwright-report/
+.qa/
+.env

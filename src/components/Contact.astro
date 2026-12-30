@@ -1,0 +1,79 @@
+---
+/** The enquiry: words on the left, a slip to fill in on the right. Used on the last screen of the home page and on /contact/. */
+import { HELP, SITE } from '../data/site.ts';
+const { level = 'h2' } = Astro.props as { level?: 'h1' | 'h2' };
+const Title = level;
+const direct = !SITE.formEndpoint;
+const form = Boolean(SITE.formEndpoint || SITE.email);
+if (!SITE.email) console.warn('CONTACT_EMAIL is not set: the contact form and email links are left out of this build.');
+---
+<div class:list={['enquiry', { form }]}>
+  <div class="words">
+    <Title class="ask">Something isn't working as it should?</Title>
+    <p class="intro">Whether it's a process that keeps breaking down, a team struggling with its tools, or an idea that needs to become something practical, I'd be interested in hearing about it.</p>
+    <dl>{HELP.map((h) => <div><dt>{h.title}</dt><dd>{h.text}</dd></div>)}</dl>
+    <p class="open">I'm open to consulting, collaborations and employment.</p>
+    <ul class="ways">
+      {SITE.email && <li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>}
+      <li><a href={SITE.linkedin}>{SITE.email ? 'LinkedIn' : 'Message me on LinkedIn'}</a></li>
+      <li><a href={SITE.github}>GitHub</a></li>
+    </ul>
+  </div>
+  {form && <form class="slip" id="enquiry" data-endpoint={SITE.formEndpoint ?? ''} data-to={SITE.email ?? ''} action={SITE.formEndpoint ?? `mailto:${SITE.email}`} method="post" enctype={direct ? 'text/plain' : undefined}>
+    <p class="slip-title">Tell me about it</p>
+    <label>Your name<input name="name" autocomplete="name" required maxlength="100"></label>
+    {!direct && <label>Your email<input name="email" type="email" autocomplete="email" required maxlength="200"></label>}
+    <label>What it's about
+      <select name="subject">{HELP.map((h) => <option>{h.title}</option>)}<option>A role or a collaboration</option><option>Something else</option></select>
+    </label>
+    <label>What's happening?<textarea name="message" rows="5" required maxlength="1500"></textarea></label>
+    <div class="act"><button class="button" type="submit">{direct ? 'Write the email' : 'Send'}</button>{direct && <button class="copy" type="button" hidden>Copy the text instead</button>}</div>
+    <p class="note" role="status" aria-live="polite">{direct ? 'This opens your email app with everything filled in. Nothing is sent until you send it.' : 'Your message comes straight to my inbox.'}</p>
+  </form>}
+</div>
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('form.slip')) {
+    const note = form.querySelector<HTMLElement>('.note')!, copy = form.querySelector<HTMLButtonElement>('.copy'), to = form.dataset.to!;
+    const read = () => { const d = new FormData(form); return { name: String(d.get('name')).trim(), subject: String(d.get('subject')), message: String(d.get('message')).trim() }; };
+    if (copy) copy.hidden = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = read();
+      if (!form.dataset.endpoint) {
+        location.href = `mailto:${to}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(`${d.message}\n\n${d.name}`)}`;
+        note.textContent = `Your email app should have opened. If it didn't, copy the text and send it to ${to}.`;
+        return;
+      }
+      const button = form.querySelector<HTMLButtonElement>('[type=submit]')!; button.disabled = true; note.textContent = 'Sending…';
+      try {
+        const r = await fetch(form.dataset.endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error(String(r.status));
+        form.reset(); note.textContent = 'Sent. Thank you, I will reply by email.';
+      } catch { note.textContent = to ? `That didn't send. Your text is still here. You can email it to ${to} instead.` : "That didn't send. Your text is still here. Please try again in a moment."; }
+      button.disabled = false;
+    });
+    copy?.addEventListener('click', async () => {
+      if (!form.reportValidity()) return;
+      const d = read(), text = `To: ${to}\nSubject: ${d.subject}\n\n${d.message}\n\n${d.name}`;
+      try { await navigator.clipboard.writeText(text); note.textContent = `Copied. Send it to ${to}.`; }
+      catch { note.textContent = `Your browser blocked copying. The address is ${to}.`; }
+    });
+  }
+</script>
+<style>
+  .enquiry { max-width: 80rem; margin-inline: auto; }
+  .enquiry.form { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(2.5rem, 6vw, 6rem); align-items: start; }
+  .ask { font-size: clamp(2.2rem, 4.7vw, 3.9rem); line-height: 1.06; letter-spacing: -0.022em; max-width: 12em; }
+  .intro { font-size: clamp(1.1rem, 1.5vw, 1.25rem); line-height: 1.55; margin-top: 1.4rem; max-width: 35em; }
+  dl { margin: 2.2rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2.2rem; max-width: 44rem; }
+  dt { font-family: var(--serif); font-weight: 600; line-height: 1.3; } dd { margin: 0.35rem 0 0; font-size: 0.975rem; line-height: 1.5; opacity: .86; }
+  .open { margin-top: 2.2rem; } .ways { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.6rem; } .ways a { display: block; padding: 0.55rem 0; font-weight: 600; }
+  .slip { background: var(--sheet); color: var(--ink); padding: clamp(1.4rem, 2.6vw, 2.2rem); display: grid; gap: 1.1rem; box-shadow: 0 1px 1px rgb(0 0 0 / .25), 0 22px 40px -22px rgb(0 0 0 / .55); border-radius: 2px; }
+  .slip-title { font-family: var(--serif); font-size: 1.4rem; font-weight: 500; border-bottom: 1px solid var(--rule); padding-bottom: 0.8rem; }
+  label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.975rem; }
+  input, select, textarea { font-weight: 400; font-size: 1.0625rem; background: #fffdf8; border: 1px solid #958b76; border-radius: 2px; padding: 0.65rem 0.75rem; width: 100%; min-height: 2.9rem; } textarea { resize: vertical; line-height: 1.5; }
+  .act { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; align-items: center; } .copy { background: none; border: 0; padding: 0.7rem 0; text-decoration: underline; text-decoration-color: var(--oxblood); text-underline-offset: 0.2em; cursor: pointer; }
+  .note { font-size: 0.9375rem; line-height: 1.45; color: var(--soft); }
+  @media (max-width: 58rem) { .enquiry.form { grid-template-columns: 1fr; } }
+  @media (max-width: 34rem) { dl { grid-template-columns: 1fr; gap: 1.1rem; } }
+</style>

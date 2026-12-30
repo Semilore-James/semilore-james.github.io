@@ -1,0 +1,23 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getWriting, longDate, minutes, pieceHref } from '../../data/library.ts';
+import { SITE } from '../../data/site.ts';
+export async function getStaticPaths() {
+  const all = (await getWriting()).filter((p) => !p.data.href);
+  return all.map((piece, i) => ({ params: { id: piece.id }, props: { piece, next: all[(i + 1) % all.length] } }));
+}
+const { piece, next } = Astro.props, d = piece.data, { Content } = await render(piece);
+const schema = { '@type': 'BlogPosting', headline: d.title, description: d.intro, datePublished: d.date.toISOString(), url: Astro.url.href, articleSection: d.category, author: { '@type': 'Person', name: SITE.name, url: Astro.site!.href }, image: new URL('/og-image.jpg', Astro.site).href };
+---
+<Base title={d.title} description={d.intro} type="article" published={d.date} schema={schema}>
+  <article class="page">
+    <header><h1>{d.title}</h1><p class="meta quiet"><time datetime={d.date.toISOString().slice(0, 10)}>{longDate(d.date)}</time>, {d.category}, {minutes(piece.body)} minute read</p></header>
+    <div class="prose"><Content /></div>
+    <nav class="next" aria-label="More writing"><a href="/writing/">All writing</a>{next.id !== piece.id && <a href={pieceHref(next)}>Next: {next.data.title}</a>}</nav>
+  </article>
+</Base>
+<style>
+  .page { max-width: 58rem; } h1 { font-size: clamp(2.2rem, 5vw, 3.6rem) !important; } .meta { margin-top: 1.2rem; } .prose { margin-top: clamp(2.2rem, 5vw, 3.4rem); font-size: 1.1875rem; }
+  .next { margin-top: 4rem; padding-top: 1.3rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; } .next a { padding: .5rem 0; } .next a:last-child { font-weight: 600; }
+</style>

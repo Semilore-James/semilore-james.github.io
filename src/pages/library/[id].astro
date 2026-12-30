@@ -1,0 +1,47 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Cover from '../../components/Cover.astro';
+import { getWorks, workHref } from '../../data/library.ts';
+import { SITE } from '../../data/site.ts';
+export async function getStaticPaths() {
+  const all = (await getWorks()).filter((w) => w.data.panel);
+  return all.map((work, i) => ({ params: { id: work.id }, props: { work, next: all[(i + 1) % all.length] } }));
+}
+const { work, next } = Astro.props, d = work.data, { Content } = await render(work);
+const pages = import.meta.glob<{ default: ImageMetadata }>('../../assets/logistics/*.jpg', { eager: true });
+const names = ['Driver performance', 'Route profitability', 'Fleet utilisation', 'Maintenance', 'Fuel efficiency', 'Customers', 'Safety', 'Seasons'];
+const gallery = d.gallery ? Object.keys(pages).sort().map((k, i) => ({ src: pages[k].default, name: names[i] })) : [];
+const schema = { '@type': 'CreativeWork', name: d.title, headline: d.title, description: d.summary, url: Astro.url.href, author: { '@type': 'Person', name: SITE.name, url: Astro.site!.href }, keywords: d.topics.join(', ') };
+---
+<Base title={d.title} description={d.summary} type="article" schema={schema}>
+  <article class="page">
+    <header class="top">
+      <div><h1>{d.title}</h1><p class="lede">{d.summary}</p></div>
+      {d.book && <div class="cover-at"><Cover id={work.id} cloth={d.book.cloth} foil={d.book.foil} title={d.title} size={210} eager /></div>}
+    </header>
+    <div class="body">
+      <dl class="facts">
+        <div><dt>Kind</dt><dd>{d.kind}</dd></div><div><dt>When</dt><dd>{d.years}</dd></div><div><dt>Role</dt><dd>{d.role}</dd></div><div><dt>Involved</dt><dd>{d.tools.join(', ')}</dd></div>
+        {d.links.length > 0 && <div><dt>See it</dt><dd>{d.links.map((l) => <a href={l.href}>{l.text}</a>)}</dd></div>}
+      </dl>
+      <div>
+        {d.plate && <figure class="plate">{d.plate.src.format === 'svg' ? <img src={d.plate.src.src} width={d.plate.src.width} height={d.plate.src.height} alt={d.plate.alt}> : <Image src={d.plate.src} alt={d.plate.alt} widths={[600, 1100]} sizes="(max-width: 60rem) 92vw, 46rem" width={1100} />}<figcaption>{d.plate.caption}</figcaption></figure>}
+        <div class="prose"><Content /></div>
+        {gallery.length > 0 && <section class="gallery" aria-labelledby="pages"><h2 id="pages">The eight pages</h2><ol>{gallery.map((g) => <li><a href={g.src.src}><Image src={g.src} alt={`${g.name} page of the logistics dashboard`} widths={[480, 900]} sizes="(max-width: 40rem) 92vw, 24rem" width={900} /></a><p class="small quiet">{g.name}</p></li>)}</ol></section>}
+      </div>
+    </div>
+    <nav class="next" aria-label="More from the library"><a href="/library/">Back to the library</a><a href={workHref(next)}>Next: {next.data.title}</a></nav>
+  </article>
+</Base>
+<style>
+  .page > .top { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(2rem, 6vw, 6rem); align-items: center; } .top > div:first-child { max-width: 46rem; }
+  .body { display: grid; grid-template-columns: 13.5rem minmax(0, 46rem); gap: clamp(2rem, 6vw, 6rem); margin-top: clamp(2.5rem, 6vw, 4.5rem); border-top: 1px solid var(--rule); padding-top: 2.2rem; }
+  .facts { margin: 0; display: grid; gap: 1.15rem; align-content: start; font-size: 0.975rem; line-height: 1.45; } dt { color: var(--soft); } dd { margin: 0.1rem 0 0; font-weight: 600; } dd a { display: block; padding: .3rem 0; }
+  figure { margin: 0 0 2.6rem; } .plate img { border-radius: 2px; width: 100%; } figcaption { color: var(--soft); font-size: 0.9375rem; margin-top: 0.7rem; }
+  .gallery { margin-top: 3.4rem; } .gallery h2 { font-size: 1.7rem; } .gallery ol { list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.8rem 1.5rem; } .gallery img { border: 1px solid var(--rule); border-radius: 2px; } .gallery p { margin-top: .5rem; }
+  .next { margin-top: 4rem; padding-top: 1.3rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; } .next a { padding: .5rem 0; } .next a:last-child { font-weight: 600; }
+  @media (max-width: 60rem) { .body { grid-template-columns: 1fr; } .facts { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 40rem) { .page > .top { grid-template-columns: 1fr; } .cover-at { order: -1; } .cover-at :global(.cover) { width: 118px !important; } .facts { grid-template-columns: 1fr; gap: .9rem; } }
+</style>

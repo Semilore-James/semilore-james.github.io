@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import { EDUCATION, PLACES, SKILLS } from '../data/experience.ts';
+import { SITE } from '../data/site.ts';
+---
+<Base title="Experience" description="Work history of Semilore Atolagbe: IT Manager and Project Manager at Floorkraft, previously Product Manager at Ortho Technologies. Includes a CV to download.">
+  <div class="page">
+    <header><h1>Experience</h1><p class="lede">Project delivery, product and operations work since 2021. Some roles ran at the same time, on part-time or contract arrangements.</p><p class="cv"><a class="button" href={SITE.cv} download>Download my CV</a> <span class="quiet small">PDF</span></p></header>
+    <ol class="places">
+      {PLACES.map((p) => <li><div class="place"><h2>{p.name}</h2><p class="quiet">{p.where}</p></div>
+        <div class="roles">{p.roles.map((r) => <section><h3>{r.title}</h3><p class="quiet when">{r.dates}</p>{r.points.length > 1 ? <ul>{r.points.map((x) => <li>{x}</li>)}</ul> : <p>{r.points[0]}</p>}</section>)}
+          {p.related && <p class="related">{p.related.map((l) => <a href={l.href}>{l.text}</a>)}</p>}</div></li>)}
+    </ol>
+    <section class="block" aria-labelledby="edu"><h2 id="edu">Education</h2><ul>{EDUCATION.map((e) => <li><b>{e.title}</b><span>{e.place}. {e.date}</span></li>)}</ul></section>
+    <section class="block" aria-labelledby="skills"><h2 id="skills">Skills and tools</h2><ul>{SKILLS.map((e) => <li><b>{e.title}</b><span>{e.text}</span></li>)}</ul></section>
+  </div>
+</Base>
+<style>
+  .cv { margin-top: 1.8rem; display: flex; gap: .9rem; align-items: center; }
+  .places { list-style: none; margin: clamp(2.5rem, 6vw, 4.5rem) 0 0; padding: 0; } .places > li, .block { display: grid; grid-template-columns: 13.5rem minmax(0, 44rem); gap: 1rem clamp(2rem, 6vw, 6rem); padding: 2.2rem 0; border-top: 1px solid var(--rule); }
+  h2 { font-size: 1.45rem; } h3 { font-size: 1.2rem; } .when { margin: .15rem 0 .7rem; } .roles section + section { margin-top: 2rem; } .roles ul { margin: 0; padding-left: 1.15em; list-style: disc; } .roles li + li { margin-top: .4rem; } .roles li::marker { color: var(--oxblood); }
+  .related { margin-top: 1.2rem; display: flex; flex-wrap: wrap; gap: .2rem 1.6rem; } .related a { padding: .3rem 0; } .block ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; } .block span { display: block; }
+  @media (max-width: 48rem) { .places > li, .block { grid-template-columns: 1fr; } }
+</style>
