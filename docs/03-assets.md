@@ -54,4 +54,4 @@ Each book tints it with its own `paper` colour. `binding` (`cloth`, `leather` or
 | `walnut-color.webp`, `walnut-normal.webp` | 90 KB / 82 KB |
 | `page-edges.webp`, `leather-normal.webp`, `cloth-normal.webp` | 26 KB, 18 KB and 10 KB |
 
-A visitor downloads only one of the two shelves. The 3D version adds about 680 KB on a wide screen, including Three.js, and loads only after the visitor scrolls, moves the pointer, taps or presses a key.
+A visitor downloads only one of the two shelves. The 3D version adds about 515 KB of models, textures and code on a wide screen, compressed and including Three.js, and loads only after the visitor scrolls, moves the pointer, taps or presses a key.

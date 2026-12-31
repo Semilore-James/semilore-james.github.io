@@ -2,7 +2,23 @@
 
 Tested on 30 and 31 December 2026 against the production build, in Chromium on Linux. This is a branch build. Nothing has been deployed.
 
+Passes 1 to 5 were first done on the earlier homepage. The redesign below was then tested as its own round, and the automated suite and Lighthouse numbers were run again on it.
+
 **Read this first.** The test machine has no graphics chip, so Chromium drew the 3D in software. Shapes, movement, order of events, memory and layout were tested. Smoothness on a real phone or laptop was not, and neither were Safari and Firefox.
+
+## Redesign round: homepage, books and workflow
+
+Looked at by eye: the first screen at seven sizes, the contact section and flat book at four, ten covers, five other pages (their look is unchanged apart from the new covers), and the opening movement of four books, one at eight points from the shelf to fully open. Closing uses the same positions backwards, and the browser tests check that every book returns to its place.
+
+| Found | Fixed |
+|---|---|
+| In the production build the old stylesheet overrode the new type and colours, which the development server did not show | The new rules outrank it in any order. A test now checks the built homepage |
+| Page tops turned grey as soon as a book left the shelf | The top and bottom edges of the turning pages faced inwards |
+| The nearer pages hid the edge of the open block | Lower leaves reach further, so edges show on three sides |
+| Text was too long for the page on a landscape tablet | Three parts, not two, can move to the left page |
+| Fine specks on the lower page edge | Page edges are drawn apart from the page faces |
+
+Lighthouse, same setup as in pass 4: home on mobile 99, 99, 99, on desktop 100, and 100 for accessibility, best practices and SEO each time. As before, this measures the picture of the shelf, not the 3D version.
 
 ## Pass 1: visual and design
 
@@ -52,7 +68,7 @@ Not done: a session with a real screen reader.
 
 ## Pass 4: performance and technical
 
-Automated in `tests/site/4-technical.spec.ts`: every internal link and file, old addresses, console errors, titles and structured data, no JavaScript, failed downloads, memory over repeated opening, no drawing while idle, filters, search and the form.
+Automated in `tests/site/1-smoke.spec.ts` and `4-technical.spec.ts`: every internal link and file, old addresses, console errors, titles and structured data, no JavaScript, failed downloads, memory over repeated opening, no drawing while idle, filters, search and the form.
 
 Lighthouse 12, local server with compression and the same cache time as GitHub Pages:
 
@@ -67,7 +83,7 @@ Lighthouse 12, local server with compression and the same cache time as GitHub P
 
 **What the home score leaves out.** Lighthouse does not scroll or move the pointer, and it ran without a graphics chip. It therefore measured the picture of the shelf, not the 3D version. In earlier runs, before such machines were excluded, the 3D version did load here and the home page scored 59 to 69. That was also before setup was split into small steps. After the split, compiling the materials still blocked the page for about 2.5 seconds here. A real graphics chip should be much faster, but that has not been measured.
 
-The first view downloads about 173 KB on mobile. The 3D version adds about 680 KB on a wide screen, only after a sign of interest. The scene uses about 190 draw calls and 36,000 triangles on a wide screen at rest.
+The first view downloads about 179 KB on mobile. The 3D version adds about 515 KB of models, textures and code on a wide screen, only after a sign of interest. The scene uses about 200 draw calls and 38,000 triangles on a wide screen at rest.
 
 | Found | Fixed |
 |---|---|
@@ -96,7 +112,7 @@ Sentences that still need the owner's eye are in [05-to-approve.md](05-to-approv
 
 ## Final smoke test
 
-Run on the final build after the last code change: 61 of 61 browser tests and 7 of 7 unit tests passed. A clean copy of the repository also installed, tested and built with the commands the deploy workflow uses. The workflow itself has not run, because it runs only on `main`.
+Run on the final build after the last code change: 64 of 64 browser tests and 7 of 7 unit tests passed here. GitHub runs the same checks on every push. The deploy and live steps have not run with this version, because they run only on `main`.
 
 ## Test before going live
 

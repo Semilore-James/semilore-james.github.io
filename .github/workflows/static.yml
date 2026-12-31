@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,7 +71,14 @@ jobs:
       - name: Unpack it
         run: mkdir dist && tar -xf artifact.tar -C dist
       - name: Browser tests (routes, links, shelf, books, phones, accessibility)
-        run: npm run test:site -- --shard=${{ matrix.part }}/4
+        run: npm run test:site -- --shard=${{ matrix.part }}/8
+      - name: Keep what a failed test saw
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-tests-${{ matrix.part }}
+          path: test-results
+          retention-days: 7
       - name: Take preview pictures
         if: matrix.part == 1
         run: node tools/preview.mjs
