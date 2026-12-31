@@ -61,7 +61,7 @@ function rest() { if (!scene) return; canvas.classList.remove('held'); const r =
 function hold() { if (!scene) return; canvas.classList.add('held'); const r = box(canvas); scene.fit(r, box(frame), dpr(r)); scene.draw(); }
 
 // ───────────────────────── opening and closing
-let current: Book | null = null, next: Book | null = null, shown: '3d' | 'flat' = 'flat', leaving = false, openedAt = 0, movedAt = 0, entry = false, ignorePop = false;
+let current: Book | null = null, next: Book | null = null, shown: '3d' | 'flat' = 'flat', leaving = false, openedAt = 0, movedAt = 0, entry = false, ignorePop = false, enterLater = false;
 
 /** Two pages if they would be comfortable to read, otherwise one full sheet. */
 function plan(b: Book): { sheet: boolean; at: OpenPlan } {
@@ -125,7 +125,7 @@ function open(b: Book) {
   if (!again) { links.get(b.id)?.focus({ preventScroll: true }); fill(b); }
   if (!dialog.open) dialog.showModal();
   document.documentElement.classList.add('reading');
-  if (!entry) { history.pushState({ reading: b.id }, ''); entry = true; }
+  enter();
   if (scene?.has(b.id) && !calm.matches) {
     shown = '3d'; dialog.classList.remove('flat'); if (!again) { pagesBox.removeAttribute('style'); hold(); }
     const { sheet, at } = plan(b); dialog.classList.toggle('sheet', sheet); scene.hover(null);
@@ -137,7 +137,17 @@ function finish() {                                            // back on the sh
   const wasNext = next; current = null; leaving = false; next = null; pagesBox.replaceChildren(); dialog.classList.remove('flat', 'sheet');
   if (wasNext) return open(wasNext);
   document.documentElement.classList.remove('reading'); rest();
-  if (entry) { entry = false; ignorePop = true; history.back(); }
+  leave();
+}
+/**
+ * An open book adds one step to the browser's history, so Back closes it. Going back takes a moment, and a
+ * new step must not be added until it is done, or the next Back would leave the site.
+ */
+function enter() { if (entry) return; entry = true; if (ignorePop) enterLater = true; else history.pushState({ reading: true }, ''); }
+function leave() {
+  if (!entry) return; entry = false;
+  if (enterLater) { enterLater = false; return; }
+  if (history.state?.reading) { ignorePop = true; history.back(); }
 }
 function close(keepEntry = false) {
   if (!current || leaving) { if (!keepEntry) next = null; return; }
@@ -177,7 +187,7 @@ dialog.addEventListener('click', (e) => {
   // Outside the book. The delay keeps a double-click from closing what it just opened
   if (t === dialog && performance.now() - openedAt > 450) close();
 });
-addEventListener('popstate', () => { if (ignorePop) { ignorePop = false; return; } if (current) { entry = false; close(); } });
+addEventListener('popstate', () => { if (ignorePop) { ignorePop = false; if (enterLater) { enterLater = false; history.pushState({ reading: true }, ''); } return; } if (current) { entry = false; close(); } });
 if (history.state?.reading) history.replaceState(null, '');
 
 let sized = 0;

@@ -79,3 +79,17 @@ test('losing it while a book is open does not trap the reader', async ({ page })
   await shelf(page); await spine(page, 'moonframe').click(); await opened(page, 'moonframe'); await page.evaluate(() => (window as any).shelfTest.lose());
   await closed(page); await expect(page.locator('#reader')).toBeHidden(); expect(await page.evaluate(() => document.documentElement.className)).not.toContain('reading');
 });
+
+for (const mode of ['shelf=flat', 'shelf=3d&sharp=0.2']) test(`closing one book and opening another in the same instant never leaves the page (${mode})`, async ({ page }) => {
+  await page.goto('/about/'); await shelf(page, mode); const at = page.url();
+  await page.evaluate(async () => {
+    const w = window as any, wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), tap = (id: string) => (document.querySelector(`[data-book="${id}"]`) as HTMLElement).click();
+    const rest = async (want: string | null) => { for (let i = 0; i < 600 && (w.shelfTest.state.current !== want || (want && w.shelfTest.state.shown === '3d' && w.shelfTest.state.t < 1)); i++) { w.shelfTest.scene?.hurry(); await wait(10); } };
+    for (const pause of [0, 1, 5, 20]) for (const id of ['jotstak', 'moonframe', 'floorkraft']) {
+      tap(id); await rest(id); (document.querySelector('[data-close]') as HTMLElement).click(); await rest(null); if (pause) await wait(pause);
+    }
+  });
+  await page.waitForTimeout(500); expect(page.url()).toBe(at); expect((await state(page)).current).toBe(null);
+  // One book left open: the back button closes it, and a second press leaves
+  await spine(page, 'moonframe').click(); await opened(page, 'moonframe'); await page.goBack(); await closed(page); expect(page.url()).toBe(at); await page.waitForTimeout(300); await page.goBack(); await expect(page).toHaveURL(/about/);
+});
