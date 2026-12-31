@@ -8,7 +8,7 @@ tools: [Physical count, Reconciliation, Process design, Stock control]
 topics: [Operations, Data]
 order: 2
 panel:
-  problem: The stock on paper and the stock in the warehouse did not agree, and nobody could say by how much.
+  problem: The stock on paper and the stock in the warehouse did not agree.
   role: I led the physical count, reconciled it against the records, and strengthened the checks around stock.
   approach: Establish what is really there before explaining it. Then look at the process, not for a person to blame.
   implementation: A physical count, a reconciliation against the records, then stronger checks at receiving, transfer and delivery.
@@ -29,7 +29,7 @@ book:
 
 A stock record is a promise. It tells the sales team what they can sell, the installers what they can collect, and the owner what the business owns.
 
-At Floorkraft the records and the warehouse disagreed, and nobody could say by how much.
+At Floorkraft the records and the warehouse disagreed.
 
 ## My role
 

@@ -7,7 +7,8 @@ const sorted = <T extends { data: { order: number; draft: boolean } }>(l: T[]) =
 
 export const getWorks = async () => sorted(await getCollection('works'));
 export const getWriting = async () => sorted(await getCollection('writing'));
-export const workHref = (w: Work) => `/library/${w.id}/`;
+/** A work without a write-up links straight to where it lives. */
+export const workHref = (w: Work) => (w.data.panel ? `/library/${w.id}/` : w.data.links[0].href);
 export const pieceHref = (p: Piece) => p.data.href ?? `/writing/${p.id}/`;
 export const minutes = (body = '') => Math.max(1, Math.round(body.replace(/<[^>]+>|[#>*`|-]/g, ' ').split(/\s+/).filter(Boolean).length / 220));
 export const longDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

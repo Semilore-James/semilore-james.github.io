@@ -27,12 +27,12 @@ const tiers = [{ id: 'works', title: 'Works & Builds' }, { id: 'writing', title:
 <section id="library" class:list={['shelf', { drawn: !picture }]} aria-label="Bookshelf" style={`--rw:${FRAME.wide.w / FRAME.wide.h};--rn:${FRAME.narrow.w / FRAME.narrow.h};--pad:${PICTURE_PAD.wide * 100}%`}>
   <div class="frame">
     {picture && <picture class="still">
-      <source media="(max-width: 47.99rem)" srcset={`/shelf/narrow.webp?${stamp}`} width="1020" height="1590">
-      <img src={`/shelf/wide.webp?${stamp}`} width="2088" height="1590" alt="" loading="lazy" decoding="async">
+      <source media="(max-width: 47.99rem)" srcset={`/shelf/narrow-small.webp?${stamp} 765w, /shelf/narrow.webp?${stamp} 1020w`} sizes="min(100vw, 36rem)" width="1020" height="1590">
+      <img src={`/shelf/wide.webp?${stamp}`} srcset={`/shelf/wide-small.webp?${stamp} 1357w, /shelf/wide.webp?${stamp} 2088w`} sizes="min(116vw, 131svh, 95rem)" width="2088" height="1590" alt="" decoding="async">
     </picture>}
     {tiers.map((t) => <div class="tier">
       <h2 class="sr">{t.title}</h2>
-      <ul>{books.filter((b) => b.tier === t.id).map((b) => <li><a class="spine" href={b.href} data-book={b.id} style={`${vars(b.id)};--cloth:${b.design.cloth};--foil:${b.design.foil}`}><span>{b.title}</span><span class="sr">, {b.label}</span></a></li>)}</ul>
+      <ul>{books.filter((b) => b.tier === t.id).map((b) => <li><a class="spine" href={b.href} data-book={b.id} aria-label={`${b.title}, ${b.label}`} style={`${vars(b.id)};--cloth:${b.design.cloth};--foil:${b.design.foil}`}><span>{b.title}</span></a></li>)}</ul>
     </div>)}
   </div>
   <canvas aria-hidden="true"></canvas>

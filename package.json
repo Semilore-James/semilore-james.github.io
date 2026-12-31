@@ -32,7 +32,6 @@
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
-    "lighthouse": "^12.8.2",
     "typescript": "^6.0.3"
   }
 }

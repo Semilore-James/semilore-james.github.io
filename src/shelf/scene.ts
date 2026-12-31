@@ -1,5 +1,5 @@
 /** The 3D shelf: loading, light, camera, and one book at a time in the reader's hands. */
-import {
+import { Texture,
   AmbientLight, CanvasTexture, Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, MirroredRepeatWrapping,
   NeutralToneMapping, NoColorSpace, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Scene,
   ShadowMaterial, SphereGeometry, BackSide, TextureLoader, WebGLRenderer, type Object3D,
@@ -21,6 +21,8 @@ export interface Pages { left: Rect; right: Rect }
 
 const TIERS = { works: 'WORKS & BUILDS', writing: 'WRITING & READS' } as const;
 export const OPENING = 2.2, CLOSING = 1.5;       // seconds
+
+const breathe = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 
 export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: ShelfKind; books: Book[]; base: string; onLost?: () => void }) {
   const { canvas, kind, books, base } = opts;
@@ -58,7 +60,7 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
   }
   scene.add(new AmbientLight('#fff6ea', 0.25));
   const lamp = new DirectionalLight('#fff4e4', 2.35); lamp.position.set(-5.2, frame.cy + 7.2, 13); lamp.target.position.set(0, frame.cy, -0.8);
-  lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.radius = 5; lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 0.025;
+  lamp.castShadow = true; lamp.shadow.mapSize.setScalar(kind === 'wide' ? 2048 : 1024); lamp.shadow.radius = 5; lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 0.025;
   const reach = frame.w / 2 + 1.2; Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: 5.4, bottom: -5.4, near: 3, far: 24 });
   scene.add(lamp, lamp.target);
 
@@ -129,11 +131,11 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
   })();
   const plan: Arrangement = arrange(books, kind);
   const shared: Shared = { parts, weave, edges, shade };
-  const all = plan.books.map((p) => {
+  const all: { b: Book3D; blot: Mesh }[] = [];
+  for (const p of plan.books) {                    // one at a time, so the page can still scroll and answer
     const b = new Book3D(books.find((x) => x.id === p.id)!, p, shared, anisotropy);
-    scene.add(b.group);
-    return { b, blot: contact(p.x + p.w / 2, p.y, p.z - p.d / 2, p.w, p.d, 0.5), lean: 0 };
-  });
+    scene.add(b.group); all.push({ b, blot: contact(p.x + p.w / 2, p.y, p.z - p.d / 2, p.w, p.d, 0.5) }); await breathe();
+  }
   const byId = new Map(all.map((e, i) => [e.b.book.id, i]));
 
   // ── objects
@@ -150,6 +152,12 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
   veil.position.set(0, frame.cy, 0.3); veil.visible = false; veil.renderOrder = 5; scene.add(veil);
   const under = new Mesh(keep(new PlaneGeometry(1, 1)), keep(new MeshBasicMaterial({ map: blot, color: '#4a2f14', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })));
   under.visible = false; under.renderOrder = 6; scene.add(under);
+
+  // Send pictures and shaders to the graphics chip in small pieces, before anything is shown
+  const pictures = new Set<Texture>();
+  scene.traverse((o) => { if (o instanceof Mesh) for (const m of [o.material].flat()) for (const v of Object.values(m)) if (v instanceof Texture && !(v as { isRenderTargetTexture?: boolean }).isRenderTargetTexture) pictures.add(v); });
+  for (const t of pictures) { renderer.initTexture(t); await breathe(); }
+  await renderer.compileAsync(scene, camera);
 
   // ── camera: the frame's perspective never changes, whatever part of the page the canvas covers
   let frameBox: Rect = { left: 0, top: 0, width: 1, height: 1 }, canvasBox: Rect = frameBox, ratio = 1;

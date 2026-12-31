@@ -24,13 +24,13 @@ await page.goto(`${at}?shelf=flat`, { waitUntil: 'networkidle' });
 const save = (file, url) => { fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); console.log(file, `${(fs.statSync(file).size / 1024).toFixed(0)} KB`); };
 
 for (const kind of ['wide', 'narrow']) {
-  save(`public/shelf/${kind}.webp`, await page.evaluate(async (kind) => {
+  for (const [size, dpr] of [['', 2], ['-small', kind === 'wide' ? 1.3 : 1.5]]) save(`public/shelf/${kind}${size}.webp`, await page.evaluate(async ([kind, dpr]) => {
     const { createShelf } = await import('/src/shelf/scene.ts'), { FRAME, PICTURE_PAD } = await import('/src/shelf/layout.ts');
     const h = 795, w = h * FRAME[kind].w / FRAME[kind].h, pad = w * PICTURE_PAD[kind], canvas = document.createElement('canvas');
     const s = await createShelf({ canvas, kind, books: window.shelfTest.books, base: '/' });
-    s.fit({ left: 0, top: 0, width: w + pad * 2, height: h }, { left: pad, top: 0, width: w, height: h }, 2);
+    s.fit({ left: 0, top: 0, width: w + pad * 2, height: h }, { left: pad, top: 0, width: w, height: h }, dpr);
     s.seek(null, 0); const url = canvas.toDataURL('image/webp', 0.84); s.dispose(); return url;
-  }, kind));
+  }, [kind, dpr]));
 }
 for (const id of await page.evaluate(() => window.shelfTest.books.map((b) => b.id))) {
   save(`public/covers/${id}.webp`, await page.evaluate(async (id) => {

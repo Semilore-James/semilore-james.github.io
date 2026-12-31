@@ -23,7 +23,7 @@ Audited 30 December 2026, from commit `57d17c3`.
 - The Case Files, untouched at the same address. It is clearly labelled as simulated and has its own character.
 - The seven-chapter story, edited and moved into About.
 - Portrait, favicon, email, LinkedIn, GitHub and X links.
-- Every address that may be printed on a CV or shared: `/work/*`, `/story/`, `/cases/`, the CV PDF, `/powerbi.pdf`.
+- Every address that may be printed on a CV or shared: `/work/*`, `/story/`, `/cases/`, `/powerbi.pdf`, and the CV's address with an updated CV behind it.
 
 ## 3. Restructure
 
@@ -37,7 +37,7 @@ Audited 30 December 2026, from commit `57d17c3`.
 |---|---|
 | Role dates, tools and wording in the work history | Brought into line with the current CV |
 | Social tracker page | Rewritten to describe the tool as it was built: a report assembled from Meta Business Suite and other reporting tools |
-| Social tracker screenshots | Retired. They show a client account by name. Replaced with a redrawn picture |
+| Social tracker screenshots | Retired. Replaced with a redrawn picture that shows no account names |
 | Moonframe 1.x screenshots and module list | Retired. Version 2.0 replaced those screens in November 2026 |
 | Skill badges (about 35) | Retired. Skills now appear next to the work that used them |
 

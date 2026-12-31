@@ -30,10 +30,12 @@ function capable() {
   const n = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
   if (n.connection?.saveData || /2g/.test(n.connection?.effectiveType ?? '') || (n.deviceMemory ?? 8) < 2) return false;
   try { if (sessionStorage.getItem('shelf') === 'flat') return false; } catch { /* storage may be blocked */ }
-  // Refuses software rendering, where the shelf would crawl
+  // Without a graphics chip the browser draws in software, and the shelf would crawl. Not every browser admits it when asked
   const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return !!gl;
+  if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), chip = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip);
 }
 function giveUp() {
   gaveUp = true; section.classList.remove('live'); canvas.classList.remove('held');
@@ -106,7 +108,7 @@ function showFlat(b: Book) {
 }
 /** Page text is set in faces the rest of the home page does not use, so measure again once they arrive. */
 let laid: [Pages, Book] | null = null;
-const loadFaces = () => Promise.all(["400 16px 'Literata Variable'", "700 16px 'Hanken Grotesk Variable'"].map((f) => document.fonts.load(f)));
+const loadFaces = () => Promise.all(["400 16px 'Literata Variable'", "700 16px 'Hanken Grotesk Variable'"].map((f) => document.fonts.load(f, 'Aa')));
 let faces: Promise<unknown> | null = null;
 function set(p: Pages, b: Book) { laid = [p, b]; lay(p, b); void (faces ??= loadFaces()).then(() => { if (laid?.[0] === p && current === b) lay(p, b); }); }
 function progress(t: number, text: number) {
@@ -190,11 +192,21 @@ calm.addEventListener('change', () => { if (!calm.matches) void start(); });
 
 // Fetch the 3D version only once the page has settled and the shelf is close
 const near = new IntersectionObserver(([e]) => {
-  if (!e.isIntersecting) return; near.disconnect(); faces ??= loadFaces();
-  const later = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
-  const begin = () => later(() => void start(), { timeout: 2500 });
-  if (document.readyState === 'complete') begin(); else addEventListener('load', begin, { once: true });
+  if (!e.isIntersecting) return; near.disconnect();
+  if (!force && !interested) { waiting = true; return; }
+  begin();
 }, { rootMargin: '60% 0px' });
 near.observe(section);
+// …and the visitor has shown a sign of life. Until then the picture does the job
+const SIGNS = ['scroll', 'pointermove', 'pointerdown', 'keydown'] as const;
+let interested = false, waiting = false;
+const sign = () => { interested = true; SIGNS.forEach((s) => removeEventListener(s, sign)); if (waiting) begin(); };
+SIGNS.forEach((s) => addEventListener(s, sign, { passive: true }));
+function begin() {
+  faces ??= loadFaces();
+  const later = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
+  const go = () => later(() => void start(), { timeout: 2500 });
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+}
 
 if (force) Object.assign(window, { shelfTest: { get scene() { return scene; }, get state() { return { current: current?.id ?? null, next: next?.id ?? null, leaving, shown, t: scene?.t ?? null, gaveUp }; }, books, PICTURE_PAD, FRAME, lose: () => canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext() } });
