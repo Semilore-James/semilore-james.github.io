@@ -112,7 +112,9 @@ Sentences that still need the owner's eye are in [05-to-approve.md](05-to-approv
 
 ## Final smoke test
 
-Run on the final build after the last code change: 64 of 64 browser tests and 7 of 7 unit tests passed here. GitHub runs the same checks on every push. The deploy and live steps have not run with this version, because they run only on `main`.
+Run after the last code change: 65 of 65 browser tests and 7 of 7 unit tests passed on GitHub, in the same workflow that will publish the site. The deploy and live steps were skipped, as they should be on a branch. They have not run with this version yet.
+
+GitHub's machines showed two things this one did not. Stock Chromium starts the Tab order from the place the visitor has scrolled to, so the first Tab at the shelf reaches the first book. And while the 3D shelf is drawn without a graphics chip, a link opened in a second tab waits; with the picture of the shelf it opens at once.
 
 ## Test before going live
 
