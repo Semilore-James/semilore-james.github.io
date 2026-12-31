@@ -13,9 +13,11 @@ panel:
     text: The flying was never the point. Finding out how the thing worked was.
 book:
   cover: memoir
-  cloth: '#6B432D'
-  foil: '#D9AE66'
-  endpaper: '#CDB48F'
+  binding: leather
+  cloth: '#74463A'
+  foil: '#E0B565'
+  paper: '#EADDC2'
+  endpaper: '#60996B'
   height: 24.4
   depth: 16
   thickness: 7

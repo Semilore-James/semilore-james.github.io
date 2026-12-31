@@ -5,7 +5,7 @@ import { Texture,
   ShadowMaterial, SphereGeometry, BackSide, TextureLoader, WebGLRenderer, type Object3D,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { arrange, CAMERA, DEPTH, FRAME, railCentre, type Arrangement } from './layout.ts';
+import { arrange, CAMERA, DEPTH, EYE, FRAME, railCentre, type Arrangement } from './layout.ts';
 import type { Book, ShelfKind } from './types.ts';
 import { Book3D, type Parts, type Shared } from './book3d.ts';
 import { FACES } from './covers.ts';
@@ -36,17 +36,17 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
   // ── load
   const gltf = new GLTFLoader(), images = new TextureLoader();
   const url = (f: string) => `${base}3d/${f}`;
-  const [shelfFile, bookFile, propFile, wood, woodN, ao, weave] = await Promise.all([
+  const [shelfFile, bookFile, propFile, wood, woodN, ao, weave, hide, edges] = await Promise.all([
     gltf.loadAsync(url(`shelf-${kind}.glb`)), gltf.loadAsync(url('book.glb')), gltf.loadAsync(url('props.glb')),
     images.loadAsync(url('walnut-color.webp')), images.loadAsync(url('walnut-normal.webp')), images.loadAsync(url(`shelf-${kind}-ao.webp`)),
-    images.loadAsync(url('cloth-normal.webp')), Promise.all(FACES.map((f) => document.fonts.load(f, 'Aa&'))),
+    images.loadAsync(url('cloth-normal.webp')), images.loadAsync(url('leather-normal.webp')), images.loadAsync(url('page-edges.webp')), Promise.all(FACES.map((f) => document.fonts.load(f, 'Aa&'))),
   ]).catch((e) => { renderer.dispose(); throw e; });
-  for (const t of [wood, woodN, ao, weave]) { t.flipY = false; t.wrapS = t.wrapT = t === weave ? RepeatWrapping : MirroredRepeatWrapping; t.anisotropy = anisotropy; keep(t); }
-  wood.colorSpace = SRGBColorSpace; ao.channel = 1; ao.colorSpace = NoColorSpace;
+  for (const t of [wood, woodN, ao, weave, hide, edges]) { t.flipY = false; t.wrapS = t.wrapT = t === wood || t === woodN || t === ao ? MirroredRepeatWrapping : RepeatWrapping; t.anisotropy = anisotropy; keep(t); }
+  wood.colorSpace = edges.colorSpace = SRGBColorSpace; ao.channel = 1; ao.colorSpace = NoColorSpace;
 
   const scene = new Scene(), frame = FRAME[kind];
-  const camera = new PerspectiveCamera((2 * Math.atan(frame.h / 2 / CAMERA) * 180) / Math.PI, frame.w / frame.h, 0.5, 40);
-  camera.position.set(0, frame.cy, CAMERA); scene.add(camera);
+  const camera = new PerspectiveCamera((2 * Math.atan(EYE / CAMERA) * 180) / Math.PI, frame.w / (2 * EYE), 0.5, 40);
+  camera.position.set(0, EYE, CAMERA); scene.add(camera);
 
   // ── light: a tall window high on the left, a warm room, and one lamp for shadows
   {
@@ -86,15 +86,16 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
   shelfFile.scene.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const m = keep(new MeshStandardMaterial({ map: wood, normalMap: woodN, aoMap: ao, aoMapIntensity: 1, roughness: 0.56, envMapIntensity: 1.1 }));
-    m.color.setRGB(0.98, 0.96, 0.98); m.normalScale.set(0.7, 0.7);
+    m.color.setRGB(1.16, 1.1, 1.08); m.normalScale.set(0.7, 0.7);
     // Let the baked shadow quieten the lamp a little too
-    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directDiffuse *= mix(.45, 1., ambientOcclusion);'); };
+    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directDiffuse *= mix(.45, 1., ambientOcclusion);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.78, .46, smoothstep(.03, .22, dot(diffuseColor.rgb, vec3(.33))));'); };
     const mesh = new Mesh(o.geometry, m); mesh.castShadow = mesh.receiveShadow = true; shelf.add(mesh); keep(o.geometry);
   });
   // Gilt lettering on the front rails
   for (const tier of ['works', 'writing'] as const) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const x = c.getContext('2d')!;
-    x.font = '600 62px "Besley Variable", serif'; if ('letterSpacing' in x) (x as unknown as { letterSpacing: string }).letterSpacing = '9px';
+    x.font = '700 58px "Libre Baskerville Variable", serif'; if ('letterSpacing' in x) (x as unknown as { letterSpacing: string }).letterSpacing = '9px';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillStyle = 'rgba(20,8,2,.75)'; x.fillText(TIERS[tier], 514, 47); x.fillStyle = '#E2BC74'; x.fillText(TIERS[tier], 514, 50);
     const t = keep(new CanvasTexture(c)); t.colorSpace = SRGBColorSpace; t.anisotropy = anisotropy;
@@ -117,20 +118,19 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
 
   // ── books
   const parts = {} as Parts;
-  for (const name of ['front', 'back', 'front_joint', 'back_joint', 'spine', 'pages'] as const) {
+  for (const name of ['front', 'back', 'front_joint', 'back_joint', 'spine', 'pages', 'headbands'] as const) {
     const node = bookFile.scene.getObjectByName(name)!; const found: Mesh[] = [];
     node.traverse((o) => { if (o instanceof Mesh) found.push(o); });
     const outside = found.find((m) => (m.material as MeshStandardMaterial).name !== 'endpaper')!, inside = found.find((m) => (m.material as MeshStandardMaterial).name === 'endpaper');
     parts[name] = outside.geometry; if (inside) parts[name].userData.inside = inside.geometry;
     found.forEach((m) => keep(m.geometry));
   }
-  const edges = (() => {        // the fine lines of a page block seen from the side
-    const c = document.createElement('canvas'); c.width = 256; c.height = 8; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 8);
-    for (let i = 0; i < 256; i++) { x.fillStyle = `rgba(74,52,28,${0.05 + 0.32 * Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1)})`; x.fillRect(i, 0, 1, 8); }
-    const t = keep(new CanvasTexture(c)); t.colorSpace = SRGBColorSpace; t.anisotropy = anisotropy; t.wrapS = RepeatWrapping; return t;
+  const band = (() => {        // the stitched silk of a headband
+    const c = document.createElement('canvas'); c.width = 64; c.height = 4; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 4); x.fillStyle = '#a89f8f'; x.fillRect(0, 0, 32, 4);
+    const t = keep(new CanvasTexture(c)); t.colorSpace = SRGBColorSpace; t.wrapS = RepeatWrapping; t.anisotropy = anisotropy; return t;
   })();
   const plan: Arrangement = arrange(books, kind);
-  const shared: Shared = { parts, weave, edges, shade };
+  const shared: Shared = { parts, grain: { cloth: weave, leather: hide, printed: null }, edges, band, shade };
   const all: { b: Book3D; blot: Mesh }[] = [];
   for (const p of plan.books) {                    // one at a time, so the page can still scroll and answer
     const b = new Book3D(books.find((x) => x.id === p.id)!, p, shared, anisotropy);
@@ -143,12 +143,11 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
     const src = propFile.scene.getObjectByName(p.id)!, g = new Group(); src.position.set(0, 0, 0); g.add(src);
     g.position.set(p.x, p.y, p.z); g.rotation.y = p.turn; g.scale.setScalar(p.scale); scene.add(g);
     g.traverse((o: Object3D) => { if (o instanceof Mesh) { o.castShadow = o.receiveShadow = true; shade(o.material as MeshStandardMaterial); keep(o.geometry); keep(o.material as MeshStandardMaterial); } });
-    const f = { helicopter: [1.1, 0.6], vase: [0.62, 0.62], bookend: [0.9, 0.85] }[p.id];
-    contact(p.x + (p.id === 'bookend' ? 0.43 : 0), p.y, p.id === 'bookend' ? p.z - 0.42 : p.z, f[0], f[1], 0.45);
+    contact(p.x, p.y, p.z, 1.1, 0.6, 0.45);
   }
 
   // ── the veil that quietens the room while a book is open, and the shadow under the book
-  const veil = new Mesh(keep(new PlaneGeometry(60, 40)), keep(new MeshBasicMaterial({ color: '#EFEBE0', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })));
+  const veil = new Mesh(keep(new PlaneGeometry(60, 40)), keep(new MeshBasicMaterial({ color: '#F3E9D9', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })));
   veil.position.set(0, frame.cy, 0.3); veil.visible = false; veil.renderOrder = 5; scene.add(veil);
   const under = new Mesh(keep(new PlaneGeometry(1, 1)), keep(new MeshBasicMaterial({ map: blot, color: '#4a2f14', transparent: true, opacity: 0, depthWrite: false, toneMapped: false })));
   under.visible = false; under.renderOrder = 6; scene.add(under);
@@ -161,27 +160,35 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
 
   // ── camera: the frame's perspective never changes, whatever part of the page the canvas covers
   let frameBox: Rect = { left: 0, top: 0, width: 1, height: 1 }, canvasBox: Rect = frameBox, ratio = 1;
+  let eye = EYE;
+  /** Raise or lower the viewpoint. The lens reaches EYE above and below it; the canvas shows its part of that, so the front of the shelf never moves. */
+  function look(at: number) {
+    eye = at; camera.position.y = at; const unit = frameBox.height / frame.h;
+    camera.setViewOffset(frameBox.width, 2 * EYE * unit, canvasBox.left - frameBox.left, canvasBox.top - frameBox.top + (at + EYE - frame.cy - frame.h / 2) * unit, canvasBox.width, canvasBox.height);
+  }
   function fit(canvasRect: Rect, frameRect: Rect, dpr: number) {
     frameBox = frameRect; canvasBox = canvasRect; ratio = dpr;
     renderer.setPixelRatio(dpr); renderer.setSize(canvasRect.width, canvasRect.height, false);
-    camera.setViewOffset(frameRect.width, frameRect.height, canvasRect.left - frameRect.left, canvasRect.top - frameRect.top, canvasRect.width, canvasRect.height);
+    look(eye);
     invalidate();
   }
 
   // ── motion
-  let active = -1, t = 0, speed = 0, want = 0, read: Reading = { x: 0, y: 0, z: 9, closedX: 0 }, hovered = -1;
+  let active = -1, t = 0, speed = 0, want = 0, read: Reading = { x: 0, y: 0, z: 9, closedX: 0, eye: EYE }, hovered = -1;
   let raf = 0, last = 0, dirty = true, dead = false, instant = false;
   let onProgress: (t: number, text: number) => void = () => {}, onRest: () => void = () => {};
   const frames: number[] = [];
 
   function place() {
+    const from = active >= 0 && t > 0 ? pose(t, 0, all[active].b.rest, all[active].b.size, read).eye : EYE; if (from !== eye) look(from);
     const settle = active >= 0 ? pose(t, 0, all[active].b.rest, all[active].b.size, read).settle : 0;
     all.forEach(({ b, blot: s }, i) => {
       const g = b.group, r = b.rest;
       if (i === active && t > 0) {
         const p = pose(t, b.hover, r, b.size, read); b.apply(p, t);
+        lamp.shadow.intensity = 1 - 0.9 * p.text;      // pages lying flat hardly shade one another
         (s.material as MeshBasicMaterial).opacity = 0.5 * (1 - clamp(t / CLEAR_AT)); s.visible = t < CLEAR_AT;
-        (veil.material as MeshBasicMaterial).opacity = p.scrim * 0.93; veil.visible = p.scrim > 0.001;
+        (veil.material as MeshBasicMaterial).opacity = p.scrim * 0.96; veil.visible = p.scrim > 0.001;
         const o = openPages(b.size), spread = p.spine / (Math.PI / 2), w = (o.reach + 0.12) * (1 + spread);
         under.visible = p.scrim > 0.01; (under.material as MeshBasicMaterial).opacity = 0.3 * p.scrim;
         under.scale.set(w * 1.62, b.size.h * 1.64, 1);
@@ -199,7 +206,7 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
         g.rotation.order = 'ZYX';
       } else g.rotation.order = 'XYZ';
     });
-    if (active < 0 || t === 0) veil.visible = under.visible = false;
+    if (active < 0 || t === 0) { veil.visible = under.visible = false; lamp.shadow.intensity = 1; }
   }
 
   function step(now: number) {
@@ -232,10 +239,11 @@ export async function createShelf(opts: { canvas: HTMLCanvasElement; kind: Shelf
   /** Where to hold the book so that its pages land on the wanted pixels. */
   function aim(b: Book3D, o: OpenPlan): Pages {
     const pages = openPages(b.size), s = o.pageHeight / pages.height, s0 = frameBox.height / frame.h;
-    const top = CAMERA * (1 - s0 / s), fx = frameBox.left + frameBox.width / 2, fy = frameBox.top + frameBox.height / 2;
-    const cx = (o.cx - fx) / s, cy = frame.cy - (o.cy - fy) / s;
+    const top = CAMERA * (1 - s0 / s), fx = frameBox.left + frameBox.width / 2, mid = frameBox.top + frameBox.height / 2;
+    const level = frame.cy - (o.cy - mid) / s0 + 0.3, fy = mid - (level - frame.cy) * s0;
+    const cx = (o.cx - fx) / s, cy = level - (o.cy - fy) / s;
     const spine = o.mode === 'spread' ? cx : cx - pages.reach / 2;
-    read = { x: spine, y: cy, z: top - pages.top, closedX: cx - b.size.d / 2 };
+    read = { x: spine, y: cy, z: top - pages.top, closedX: cx - b.size.d / 2, eye: level };
     const w = pages.reach * s, at = fx + spine * s, y = o.cy - o.pageHeight / 2;
     return { left: { left: at - w, top: y, width: w, height: o.pageHeight }, right: { left: at, top: y, width: w, height: o.pageHeight } };
   }

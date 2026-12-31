@@ -23,6 +23,7 @@ npm run dev
 | `npm run check` | Checks types |
 | `npm test` | Checks the book movement and the shelf layout (seconds) |
 | `npm run test:site` | Runs the browser tests against the last build (a few minutes) |
+| `npm run verify` | All of the checks above, in the order GitHub runs them |
 | `npm run poster` | Retakes the shelf pictures, book covers and share image |
 | `npm run cv` | Prints `/cv/` to the PDF that visitors download |
 | `npm run assets` | Rebuilds the 3D models. See [docs/03-assets.md](docs/03-assets.md) |
@@ -58,14 +59,14 @@ The form then adds an email field, sends in the background, and shows a message 
 
 1. Copy a file in `src/content/works/` or `src/content/writing/`. The file name becomes the address.
 2. Change the text. Every field is described in `src/content.config.ts`, and the build stops with a clear message if one is missing.
-3. Under `book`, choose the cloth, foil, size and drawing. The drawings are in `src/shelf/covers.ts`. Use `plain` if none fits.
+3. Under `book`, choose the binding, cloth, foil, paper, size and drawing. The drawings are in `src/shelf/covers.ts`. Use `plain` if none fits.
 4. Retake the pictures:
 
 ```bash
 npm run poster
 ```
 
-The shelf arranges itself. If it runs out of room it first removes the ornaments. After that, extra books appear only in the Library, and the build tells you which. To keep something off the shelf, leave out `book`. To hide it everywhere, add `draft: true`.
+The shelf arranges itself. If it runs out of room it first removes the helicopter. After that, extra books appear only in the Library, and the build tells you which. To keep something off the shelf, leave out `book`. To hide it everywhere, add `draft: true`.
 
 If you forget step 4, the build warns you and the site shows plain coloured spines until the 3D shelf loads. It never shows an outdated picture.
 
@@ -89,16 +90,56 @@ tests/                unit and browser tests
 docs/                 audit, design, assets, QA report, open items
 ```
 
-## Going live
+## Publishing
 
-`.github/workflows/static.yml` builds and deploys whenever something reaches `main`. Work on another branch until you are ready.
+GitHub Pages hosts the site. `.github/workflows/static.yml` is the only workflow, and it does everything on GitHub's machines.
 
-1. Set the `CONTACT_EMAIL` repository variable.
-2. Check that Settings, Pages, Source says "GitHub Actions".
-3. Merge into `main`.
-4. Watch the Actions tab. Then open the site and one old address, such as `/work/moonframe`.
+**`main` is the public site.** When a commit reaches `main`, it is built, checked and published without any command on your computer. Every other branch is only built and checked.
 
-To go back, revert the merge on `main`. The previous site deploys again, together with its previous workflow.
+| You push to | What happens | Public? |
+|---|---|---|
+| Any other branch | Build, checks, preview files | No |
+| `main` | Build, checks, deploy, then a test of the live site | Yes, if every check passes |
+
+If the build or one check fails, the deployment does not start and the current site stays up.
+
+### Look before you publish
+
+1. On your computer: `npm run dev` while you work. For the real build, run:
+
+```bash
+npm run build && npm run preview
+```
+
+2. On GitHub: open the Actions tab, choose the run for your branch, and download **preview** at the bottom. It holds pictures of the homepage, shelf and an open book on a computer and a phone, and the built site.
+
+### Publish
+
+Merge your branch into `main`, on GitHub or with git.
+
+### See whether it worked
+
+Open the Actions tab. A run has four steps:
+
+| Step | Green means |
+|---|---|
+| build | Types, content and unit tests are fine, and the site builds |
+| test | Pages, links, shelf, books, phone sizes and accessibility passed in a real browser |
+| deploy | GitHub Pages accepted the site |
+| live | The public address serves this exact version, and the shelf and a book open there |
+
+`https://semilore-james.github.io/version.txt` shows the commit that is live.
+
+### If it fails
+
+| What you see | What to do |
+|---|---|
+| **build** is red | Open the step. A message about content names the file and the field. Run `npm run verify` locally to repeat it |
+| **test** is red | The log names the test and the line. If it looks like a slow machine, choose "Re-run failed jobs" once |
+| **deploy** says Pages is not enabled, or refuses the branch | Settings, Pages, Source must be "GitHub Actions". Settings, Environments, `github-pages` must allow `main` |
+| **live** says another version is served | Wait ten minutes and re-run that job. GitHub's cache can lag |
+| The contact form is missing | The `CONTACT_EMAIL` variable is not set (see above). Set it and re-run the workflow |
+| The published site has a fault | Revert the merge on `main`. The earlier version is built and published again |
 
 ## Testing the shelf
 

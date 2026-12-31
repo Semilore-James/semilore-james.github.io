@@ -5,20 +5,20 @@ import {
 import type { Book } from './types.ts';
 import type { Placed } from './layout.ts';
 import { drawFront, drawSpine, type Art } from './covers.ts';
-import { COVER, LEAVES, leaf, leafLength, pageHeight, type Pose, type Size } from './pose.ts';
+import { COVER, LEAVES, leaf, leafHeight, leafLength, pageHeight, type Pose, type Size } from './pose.ts';
 
 /** Size of the hardback in book.glb. */
 const BASE = { h: 2.4, d: 1.6, w: 0.6 };
-export type Parts = Record<'front' | 'back' | 'front_joint' | 'back_joint' | 'spine' | 'pages', BufferGeometry>;
+export type Parts = Record<'front' | 'back' | 'front_joint' | 'back_joint' | 'spine' | 'pages' | 'headbands', BufferGeometry>;
 
 /** Resize without stretching the rounded edges: move the far half of the vertices, leave the near half alone. */
-function resize(src: BufferGeometry, s: Size, how: 'board' | 'joint' | 'spine' | 'pages', flip = false) {
+function resize(src: BufferGeometry, s: Size, how: 'board' | 'joint' | 'spine' | 'pages' | 'band', flip = false) {
   const g = src.clone(), p = g.getAttribute('position') as BufferAttribute, dh = (s.h - BASE.h) / 2, dd = s.d - BASE.d;
   for (let i = 0; i < p.count; i++) {
     p.setY(i, p.getY(i) + Math.sign(p.getY(i)) * dh);
-    if (how !== 'joint' && how !== 'spine' && p.getX(i) > BASE.d / 2) p.setX(i, p.getX(i) + dd);
+    if ((how === 'board' || how === 'pages') && p.getX(i) > BASE.d / 2) p.setX(i, p.getX(i) + dd);
     if (how === 'spine') p.setZ(i, p.getZ(i) * (s.w / BASE.w));
-    if (how === 'pages') p.setZ(i, p.getZ(i) * ((s.w - 2 * COVER) / (BASE.w - 2 * COVER)));
+    if (how === 'pages' || how === 'band') p.setZ(i, p.getZ(i) * ((s.w - 2 * COVER) / (BASE.w - 2 * COVER)));
   }
   g.computeBoundingBox(); g.computeBoundingSphere();
   if (how === 'board' || how === 'spine') {        // artwork runs edge to edge
@@ -32,12 +32,18 @@ function resize(src: BufferGeometry, s: Size, how: 'board' | 'joint' | 'spine' |
 }
 
 export interface Shared {
-  parts: Parts; weave: Texture; edges: Texture;
+  parts: Parts; edges: Texture; band: Texture;
+  /** Surface of each binding, as a normal map. */
+  grain: Record<Book['design']['binding'], Texture | null>;
   /** Darkens a book according to how deep in the shelf each pixel is. */
   shade: (m: MeshStandardMaterial, glow?: { value: number }) => void;
 }
 
 const SEG = 18;
+/** How each binding takes the light. */
+const BINDING = { cloth: { roughness: 0.84, bump: 0.5, tile: 0.15 }, leather: { roughness: 0.52, bump: 0.5, tile: 0.38 }, printed: { roughness: 0.6, bump: 0, tile: 1 } } as const;
+/** One repeat of the page-edge texture covers this much thickness. */
+const SHEETS = 0.5;
 
 export class Book3D {
   readonly group = new Group();
@@ -49,24 +55,27 @@ export class Book3D {
   private cloth: MeshStandardMaterial;
   private front: MeshStandardMaterial;
   private block: Mesh;
+  private paper: MeshStandardMaterial;
   private leaves?: Mesh<BufferGeometry, MeshStandardMaterial[]>;
   private junk: { dispose(): void }[] = [];
   private frontDrawn = false;
   private row = new Float32Array((SEG + 1) * 3);
 
   constructor(readonly book: Book, readonly rest: Placed, private shared: Shared, private anisotropy: number) {
-    const s = (this.size = { w: rest.w, h: rest.h, d: rest.d }), { parts, weave } = shared, d = book.design;
-    const weaveFor = (w: number, h: number) => { const t = weave.clone(); t.repeat.set(w / 0.15, h / 0.15); this.junk.push(t); return t; };
+    const s = (this.size = { w: rest.w, h: rest.h, d: rest.d }), { parts } = shared, d = book.design, look = BINDING[d.binding], grain = shared.grain[d.binding];
+    const grainFor = (w: number, h: number) => { if (!grain) return null; const t = grain.clone(); t.repeat.set(w / look.tile, h / look.tile); this.junk.push(t); return t; };
     const make = (w: number, h: number, extra: Partial<MeshStandardMaterial> = {}) => {
-      const m = new MeshStandardMaterial({ roughness: 0.82, normalMap: weaveFor(w, h), ...extra } as object);
-      m.normalScale.set(0.38, 0.38); this.junk.push(m); return m;
+      const m = new MeshStandardMaterial({ roughness: look.roughness, normalMap: grainFor(w, h), ...extra } as object);
+      m.normalScale.setScalar(look.bump); this.junk.push(m); return m;
     };
     this.cloth = make(s.d, s.h, { color: new Color(d.cloth) }); shared.shade(this.cloth);
     const end = new MeshStandardMaterial({ color: d.endpaper, roughness: 0.92 }); shared.shade(end);
     this.front = make(s.d, s.h, { color: new Color(d.cloth) }); shared.shade(this.front, this.glow);
     const spine = make(s.w, s.h); this.paint(spine, drawSpine(book, s.w, s.h, 3.3)); shared.shade(spine, this.glow);
-    const paper = new MeshStandardMaterial({ color: d.paper, map: shared.edges, roughness: 0.95 }); shared.shade(paper);
-    this.junk.push(end, paper);
+    const sheets = shared.edges.clone(); sheets.repeat.x = (s.w - 2 * COVER) / SHEETS;
+    const paper = this.paper = new MeshStandardMaterial({ color: d.paper, map: sheets, bumpMap: sheets, bumpScale: 0.5, roughness: 0.96 }); shared.shade(paper);
+    const silk = new MeshStandardMaterial({ color: d.foil, map: shared.band, roughness: 0.6 }); shared.shade(silk);
+    this.junk.push(end, paper, sheets, silk);
 
     const mesh = (g: BufferGeometry, m: MeshStandardMaterial | MeshStandardMaterial[]) => {
       const o = new Mesh(g, m); o.castShadow = o.receiveShadow = true; this.junk.push(g); return o;
@@ -78,9 +87,10 @@ export class Book3D {
     frontBoard.add(mesh(resize(parts.front, s, 'board'), this.front), mesh(resize(inner(parts.front), s, 'board'), end), mesh(resize(parts.front_joint, s, 'joint'), this.cloth));
     back.position.z = COVER / 2; frontBoard.position.z = -COVER / 2;
     const spineMesh = mesh(resize(parts.spine, s, 'spine'), spine); spineMesh.position.z = s.w / 2;
+    const bands = mesh(resize(parts.headbands, s, 'band'), silk); bands.position.z = s.w / 2;
     this.block = mesh(resize(parts.pages, s, 'pages'), paper); this.block.position.z = s.w / 2;
     this.frontHinge.position.z = s.w; this.frontHinge.add(frontBoard);
-    this.spineHinge.add(spineMesh, this.frontHinge);
+    this.spineHinge.add(spineMesh, bands, this.frontHinge);
     this.group.add(back, this.spineHinge, this.block);
   }
 
@@ -126,8 +136,8 @@ export class Book3D {
       for (let k = 0; k < SEG; k++) {
         quad(face, o + k * 2, o + k * 2 + 2, o + k * 2 + 1, o + k * 2 + 3);                                 // upper side
         quad(face, o + row + k * 2 + 2, o + row + k * 2, o + row + k * 2 + 3, o + row + k * 2 + 1);         // under side
-        quad(edge, o + row * 2 + k * 2, o + row * 2 + k * 2 + 2, o + row * 2 + k * 2 + 1, o + row * 2 + k * 2 + 3); // head
-        quad(edge, o + row * 3 + k * 2 + 2, o + row * 3 + k * 2, o + row * 3 + k * 2 + 3, o + row * 3 + k * 2 + 1); // tail
+        quad(edge, o + row * 3 + k * 2, o + row * 3 + k * 2 + 2, o + row * 3 + k * 2 + 1, o + row * 3 + k * 2 + 3); // head
+        quad(edge, o + row * 2 + k * 2 + 2, o + row * 2 + k * 2, o + row * 2 + k * 2 + 3, o + row * 2 + k * 2 + 1); // tail
       }
       quad(edge, o + row * 4, o + row * 4 + 1, o + row * 4 + 2, o + row * 4 + 3);                            // fore-edge
     }
@@ -135,25 +145,32 @@ export class Book3D {
     const d = this.book.design;
     const pageColor = new Color(d.paper).multiply(new Color(0.955, 1.0, 1.13));   // cancels the warmth of the lamp
     const page = new MeshStandardMaterial({ color: pageColor, roughness: 0.96, vertexColors: true });
-    const side = new MeshStandardMaterial({ color: d.paper, map: this.shared.edges, roughness: 0.96, vertexColors: true });
-    this.leaves = new Mesh(g, [page, side]); this.leaves.castShadow = this.leaves.receiveShadow = true; this.leaves.frustumCulled = false;
+    const side = this.paper.clone(); side.vertexColors = true; this.shared.shade(side);       // the same edges as the closed book
+    // The edges are drawn apart from the faces: leaves this thin would speckle their own edges with shadow
+    const none = new MeshStandardMaterial({ visible: false });
+    this.leaves = new Mesh(g, [page, none]); this.leaves.castShadow = this.leaves.receiveShadow = true; this.leaves.frustumCulled = false;
+    const edges = new Mesh(g, [none, side]); edges.frustumCulled = false; this.leaves.add(edges); this.junk.push(none);
     this.junk.push(g, page, side); this.group.add(this.leaves);
   }
 
   private bendLeaves(p: Pose) {
     const g = this.leaves!.geometry, P = g.attributes.position.array as Float32Array, N = g.attributes.normal.array as Float32Array,
       U = g.attributes.uv.array as Float32Array, C = g.attributes.color.array as Float32Array;
-    const hh = pageHeight(this.size) / 2, L = leafLength(this.size), r = this.row, flat = p.spine / (Math.PI / 2);
+    const H = pageHeight(this.size) / 2, L = leafLength(this.size), r = this.row, flat = p.spine / (Math.PI / 2);
     let v = 0;
     const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, a: number, b: number, c: number) => {
       P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; N[v * 3] = nx; N[v * 3 + 1] = ny; N[v * 3 + 2] = nz;
       U[v * 2] = a; U[v * 2 + 1] = b; C[v * 3] = c; C[v * 3 + 1] = c * (1 - (1 - c) * 0.10); C[v * 3 + 2] = c * (1 - (1 - c) * 0.24); v++;
     };
     for (let i = 0; i < LEAVES; i++) {
-      const t = leaf(i, p, this.size, SEG, r) / 2;
+      const t = leaf(i, p, this.size, SEG, r) / 2, hh = H * leafHeight(this.size, Math.min(i, LEAVES - 1 - i), flat);
       const u0 = i / LEAVES, u1 = (i + 1) / LEAVES;
-      const at = (k: number, side: number) => { const a = r[k * 3 + 2]; return [r[k * 3] - Math.sin(a) * t * side, r[k * 3 + 1] + Math.cos(a) * t * side, a] as const; };
-      const dark = (k: number) => 1 - 0.5 * flat * Math.exp(-((k / SEG) * L) / 0.16);
+            // Under the open page only the outer edge of each leaf shows. A slightly different tone per leaf draws those edges
+      const under = i !== LEAVES / 2 && i !== LEAVES / 2 - 1, tone = under ? 0.93 - (i % 2) * 0.13 - 0.1 * Math.abs((Math.sin((i + 1) * 78.233) * 43758.5453) % 1) : 1;
+      // Close to the spine the leaves are pressed together. Easing the lower ones back a hair keeps them from showing through the open page
+      const back = under ? 0.016 * flat : 0, away = i < LEAVES / 2 ? 1 : -1;
+      const at = (k: number, side: number) => { const a = r[k * 3 + 2], q = back * Math.exp(-((k / SEG) * L) / 0.3); return [r[k * 3] - Math.sin(a) * t * side + away * q, r[k * 3 + 1] + Math.cos(a) * t * side - q, a] as const; };
+      const dark = (k: number) => (1 - (1 - tone) * flat * Math.min(1, k / SEG / 0.4)) * (1 - 0.5 * flat * Math.exp(-((k / SEG) * L) / 0.16));
       for (const side of [1, -1]) for (let k = 0; k <= SEG; k++) {
         const [x, z, a] = at(k, side), c = dark(k);
         put(x, -hh, z, -Math.sin(a) * side, 0, Math.cos(a) * side, 0, 0, c); put(x, hh, z, -Math.sin(a) * side, 0, Math.cos(a) * side, 0, 1, c);

@@ -11,9 +11,11 @@ panel:
     text: Most people choose a platform by comparing features. Four questions do the job better, and none of them is about features.
 book:
   cover: pipes
-  cloth: '#34363A'
-  foil: '#D08E5E'
-  endpaper: '#B9A48C'
+  binding: cloth
+  cloth: '#33504F'
+  foil: '#E8B477'
+  paper: '#EFE5CF'
+  endpaper: '#509796'
   height: 25.8
   depth: 16.6
   thickness: 7.8

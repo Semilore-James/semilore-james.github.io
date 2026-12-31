@@ -9,3 +9,4 @@ playwright-report/
 .qa/
 .env
 .blender/
+preview/

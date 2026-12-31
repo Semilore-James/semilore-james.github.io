@@ -1,55 +1,133 @@
-# Builds the site with Astro and deploys it to GitHub Pages.
-# Needs one repository variable: CONTACT_EMAIL (Settings > Secrets and variables > Actions > Variables).
-name: Build and deploy to Pages
+# Checks every push. Publishes only what reaches main, and only when every check has passed.
+#
+#   any branch   build → checks → preview files (nothing goes public)
+#   main         build → checks → deploy to GitHub Pages → check the live site
+#
+# One optional repository variable: CONTACT_EMAIL (Settings > Secrets and variables > Actions > Variables).
+name: Build, check and deploy
 
 on:
-  # Runs on pushes targeting the default branch
   push:
-    branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+# Every job can read the code. Only the deploy job gets more.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+# A newer push replaces the checks of an older one. On main nothing is interrupted.
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - name: Install
         run: npm ci
+      - name: Check types and content
+        run: npm run check
       - name: Unit tests
         run: npm test
-      - name: Build
+      - name: Production build
         run: npm run build
         env:
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-      - name: Upload artifact
+      - name: Mark the build with its commit
+        run: echo "$GITHUB_SHA" > dist/version.txt
+      - name: Keep the built site
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          retention-days: 7
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install the test browser
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Get the built site
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+      - name: Unpack it
+        run: mkdir dist && tar -xf artifact.tar -C dist
+      - name: Browser tests (routes, links, shelf, books, phones, accessibility)
+        run: npm run test:site -- --shard=${{ matrix.part }}/4
+      - name: Take preview pictures
+        if: matrix.part == 1
+        run: node tools/preview.mjs
+      - name: Keep the preview
+        if: matrix.part == 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: |
+            preview
+            dist
+          retention-days: 14
+
+  deploy:
+    needs: [build, test]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Wait for this version to be public
+        env:
+          URL: ${{ needs.deploy.outputs.url }}
+        run: |
+          for i in $(seq 1 40); do
+            if [ "$(curl -fsS "${URL}version.txt?$i" || true)" = "$GITHUB_SHA" ]; then echo "Live: $URL"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::The deployment finished, but the public address still serves another version."; exit 1
+      - name: Open the live site, the shelf and a book
+        run: npx playwright test tests/site/1-smoke.spec.ts --trace off
+        env:
+          SITE_URL: ${{ needs.deploy.outputs.url }}

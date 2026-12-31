@@ -44,9 +44,13 @@ for (const id of await page.evaluate(() => window.shelfTest.books.map((b) => b.i
 await page.setViewportSize({ width: 1200, height: 630 });
 const shelf = `data:image/webp;base64,${fs.readFileSync('public/shelf/wide.webp').toString('base64')}`;
 await page.evaluate((shelf) => {
-  document.body.innerHTML = `<div style="position:fixed;inset:0;background:#efebe0;overflow:hidden"><img src="${shelf}" style="position:absolute;left:590px;top:42px;height:760px;max-width:none">
-    <p style="position:absolute;left:64px;top:92px;width:560px;font:500 65px/1.03 'Besley Variable';letter-spacing:-.03em;color:#25221d">It never was hard, it just took a bit of explaining.</p>
-    <p style="position:absolute;left:66px;bottom:62px;font:600 25px/1.45 'Besley Variable';color:#25221d">Semilore Atolagbe<br><span style="font:500 20px 'Hanken Grotesk Variable';color:#5b5447">Business operations, systems and technology</span></p></div>`;
+  document.body.innerHTML = `<div style="position:fixed;inset:0;background:#f3e9d9;color:#202624;overflow:hidden">
+    <div style="position:absolute;inset:auto 0 0;height:236px;background:#e8b477"></div>
+    <div style="position:absolute;left:56px;right:56px;top:44px;border-top:5px solid"></div>
+    <p style="position:absolute;left:56px;top:62px;font:700 19px 'Space Mono'">Semilore Atolagbe</p>
+    <img src="${shelf}" style="position:absolute;left:640px;top:96px;height:640px;max-width:none">
+    <p style="position:absolute;left:54px;top:122px;width:600px;font:700 57px/1.08 'Libre Baskerville Variable';letter-spacing:-.035em">It never was hard, it just took a bit of explaining.</p>
+    <p style="position:absolute;left:56px;bottom:56px;width:560px;font:400 23px/1.5 'Libre Baskerville Variable'">Business operations,<br>systems and technology</p></div>`;
 }, shelf);
 await page.waitForTimeout(400);
 await page.screenshot({ path: 'public/og-image.jpg', type: 'jpeg', quality: 86 });

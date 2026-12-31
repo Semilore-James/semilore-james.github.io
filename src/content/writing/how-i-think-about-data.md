@@ -11,9 +11,11 @@ panel:
     text: Data doesn't tell you what's happening. It tells you what it was built to count. The rest is your job.
 book:
   cover: points
-  cloth: '#E2D7BD'
-  foil: '#3E4A2B'
-  endpaper: '#C6C7A4'
+  binding: printed
+  cloth: '#CFCABB'
+  foil: '#202624'
+  paper: '#F4EFE2'
+  endpaper: '#D1615F'
   height: 23.6
   depth: 15.8
   thickness: 7.4

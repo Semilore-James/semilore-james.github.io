@@ -23,9 +23,11 @@ plate:
   caption: A real Jotstak page in notebook view.
 book:
   cover: notes
-  cloth: '#AF8B45'
-  foil: '#2B2018'
-  endpaper: '#E9DDBF'
+  binding: cloth
+  cloth: '#CFA468'
+  foil: '#202624'
+  paper: '#F4EEDF'
+  endpaper: '#BEBDB0'
   height: 22
   depth: 15.2
   thickness: 5.8

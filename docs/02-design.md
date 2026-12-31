@@ -13,31 +13,58 @@
 /work/*, /story/       old addresses, forwarded
 ```
 
-## Home page
+## Home page: one bound publication
 
 ```
-┌ SCREEN 1 ─────────────────────────────────────────────┐
+┌ FRONT COVER ──────────────────────────────────────────┐
 │ Semilore Atolagbe     Library Writing About Exp Contact│
-│ BUSINESS OPERATIONS · SYSTEMS · TECHNOLOGY             │
-│ It never was hard,                        ┌ portrait ┐ │
-│ it just took a bit                        │          │ │
-│ of explaining.                            └──────────┘ │
-│                                            introduction│
-│ Browse the shelf ↓                         Abuja       │
-│ ═══════════ top board of the shelf shows here ════════ │
-├ SCREEN 2 ─────────────────────────────────────────────┤
+│ ══════════════════════════════════════════════ heavy   │
+│ BUSINESS OPERATIONS · SYSTEMS · TECHNOLOGY       Abuja │
+│ ────────────────────────────────────────────── hair    │
+│ It never was hard,                                     │
+│ it just took a bit of explaining.                      │
+│▒▒ introduction ▒▒▒▒▒▒▒▒▒▒▒▒ Take a book from the shelf ▒│
+│▒▒▒▒ ═══════ top board of the shelf, in front ═════ ▒▒▒▒│
+├ INSIDE ───────────────────────────────────────────────┤
 │   ║ ▌▌▐ ▌▐ ▌   works        ║                          │
 │   ╠═ WORKS & BUILDS ════════╣                          │
-│   ║ ▌▐ ▌▐   essays          ║                          │
+│   ║  helicopter  ▌▐ ▌▐      ║                          │
 │   ╚═ WRITING & READS ═══════╝                          │
-├ SCREEN 3 ─────────────────────────────────────────────┤
-│ Something isn't working as it should?   ┌ enquiry ───┐ │
-│ four kinds of help                      │ slip       │ │
-│ email · LinkedIn · GitHub               └────────────┘ │
+├ BACK COVER (charcoal) ────────────────────────────────┤
+│ Something isn't working as it should?   ┌ index card ┐ │
+│ four kinds of help                      │ enquiry    │ │
+│ email · LinkedIn · GitHub               └─────•──────┘ │
 └───────────────────────────────────────────────────────┘
 ```
 
-The hero is the wall above the shelf. The last screen is the back cover.
+### Visual language
+
+It applies to the homepage only. `<html class="press">` turns it on and `src/styles/press.css` holds every value. To extend it to another page, pass `look="press"` to the layout and load that stylesheet.
+
+| Part | Rule |
+|---|---|
+| Type | Libre Baskerville to read, Space Mono to label. Nothing else on the page, apart from the lettering on two or three books |
+| Headline | Two lines of exactly equal width, like a title page. Each is broken in two on narrow screens |
+| Colour | Cream paper and charcoal ink. Amber is the one printed colour, used for the band, hover and selection. Terracotta marks headings inside books. Teal, leaf, sky, gold and stone belong to the books |
+| Small text | Terracotta, teal and leaf are too pale on cream for small type (about 3:1), so small type uses a darker cut, 5:1 or better |
+| Lines | One heavy rule, thin rules, no rounded corners, no floating cards |
+
+### The books
+
+| Book | Binding | Colour |
+|---|---|---|
+| Floorkraft | Cloth | Leaf green, gold |
+| Stock Investigation | Cloth with a paper label | Terracotta |
+| Moonframe | Leather | Charcoal, amber |
+| Jotstak | Cloth | Amber |
+| Social Analytics Tracker | Printed board | Teal, cream |
+| Logistics Operations Dashboard | Printed board | Sky, charcoal |
+| The Invisible Infrastructure | Cloth | Deep teal, amber |
+| How I Think About Data | Printed board | Stone, charcoal |
+| The Palmridge Problem | Printed board | Amber, terracotta |
+| How I Got Here | Leather with raised bands | Brown, gold |
+
+The vase and the brass quadrant were removed. They only filled space. The helicopter stays because it belongs to "How I Got Here".
 
 ## Interaction states
 
@@ -62,6 +89,12 @@ t  0 ──── .24 ──────── .52 ─────────�
 
 The spine lies down as the cover opens, as on a real hardback. Twenty-two leaves are hinged along it. Each leaf leaves the spine square to it and bends towards the flat, so the pages form the curve you see in the gutter of a thick book.
 
+Seen from the front, the open pages would hide everything beneath them, because they are nearer to the eye. So each lower leaf reaches a little further than the one above it. That is why the edges of the block show on three sides.
+
+## The viewpoint
+
+The eye is above the shelf, so the page tops of every book can be seen. The lens is shifted rather than tilted, as in architectural photography, so upright things stay upright. As a book comes forward the eye lowers to the middle of the page. `EYE` and `CAMERA` in `src/shelf/layout.ts` set this, and the links over the books use the same numbers.
+
 ## Technical decisions
 
 | Decision | Chosen | Why, and what was rejected |
@@ -76,13 +109,13 @@ The spine lies down as the cover opens, as on a real hardback. Twenty-two leaves
 
 ## 3D assets
 
-`tools/blender/build.py` makes a wide shelf, a narrow shelf for phones, one hardback, and three objects from the site's own story: a toy helicopter, a vase and a bookend. Soft shadow is calculated in Blender (Cycles) and stored in the shelf's textures.
+`tools/blender/build.py` makes a wide shelf, a narrow shelf for phones, one hardback, and a toy helicopter from the site's own story. Soft shadow is calculated in Blender (Cycles) and stored in the shelf's textures.
 
 ## Responsive plan
 
 | Screen | Shelf | Open book |
 |---|---|---|
-| Desktop, laptop, landscape tablet | Wide, with objects | Two-page spread |
+| Desktop, laptop, landscape tablet | Wide, with the helicopter | Two-page spread |
 | Portrait tablet and phone | Narrow, books larger | Right-hand page only, then a full-height reading sheet |
 | Reduced motion | Still picture | Text fades in, no movement |
 | No WebGL, or data saver on | Still picture | Same text on a paper sheet |

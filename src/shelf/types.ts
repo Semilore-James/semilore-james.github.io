@@ -2,6 +2,8 @@
 export interface BookDesign {
   /** Which cover drawing to use. See covers.ts. */
   cover: string;
+  /** What it is bound in: woven cloth, grained leather, or smooth printed board. */
+  binding: 'cloth' | 'leather' | 'printed';
   cloth: string;
   foil: string;
   paper: string;

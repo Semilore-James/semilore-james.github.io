@@ -14,9 +14,11 @@ panel:
     text: Reviewed in Excel and Power Query, narrowed down with five pivot tables, and finished with a written report.
 book:
   cover: pulp
-  cloth: '#62663F'
-  foil: '#EFE3C4'
-  endpaper: '#D9CDA9'
+  binding: printed
+  cloth: '#D29F66'
+  foil: '#202624'
+  paper: '#E6D6B6'
+  endpaper: '#D1615F'
   height: 22
   depth: 14.6
   thickness: 6

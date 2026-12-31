@@ -22,7 +22,7 @@ TMP = os.path.join(HERE, '.bake')
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(TMP, exist_ok=True)
 FAST = '--fast' in sys.argv
-ONLY = [a for a in sys.argv[1:] if not a.startswith('-') and a in ('wood', 'cloth', 'shelf', 'book', 'props')]
+ONLY = [a for a in sys.argv[1:] if not a.startswith('-') and a in ('wood', 'cloth', 'surface', 'shelf', 'book', 'props')]
 
 
 def want(n):
@@ -31,7 +31,7 @@ def want(n):
 
 # Shelf dimensions. src/shelf/layout.ts holds the same numbers; keep them equal.
 BOARD, SIDE, CLEAR, DEPTH, PLINTH = 0.42, 0.36, 2.95, 2.3, 0.34
-SHELVES = {'wide': 7.4, 'narrow': 4.5}
+SHELVES = {'wide': 6.8, 'narrow': 4.5}
 
 
 # ───────────────────────── helpers
@@ -69,7 +69,7 @@ def bevel(o, width, segments=2, angle=30):
     bpy.ops.object.modifier_apply(modifier=m.name)
 
 
-def box(name, x0, x1, y0, y1, z0, z1, bev=0.02):
+def box(name, x0, x1, y0, y1, z0, z1, bev=0.02, segments=2):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1)
     for v in bm.verts:
@@ -78,7 +78,7 @@ def box(name, x0, x1, y0, y1, z0, z1, bev=0.02):
         v.co.z = z0 if v.co.z < 0 else z1
     o = mesh_object(name, bm)
     if bev:
-        bevel(o, bev)
+        bevel(o, bev, segments)
     return o
 
 
@@ -162,15 +162,15 @@ def walnut(nt):
     m2 = node('ShaderNodeMapping'); m2.inputs['Scale'].default_value = (.10, .95, 1)
     field = node('ShaderNodeTexNoise', Scale=1.0, Detail=1.2, Distortion=.35)
     L.new(tc.outputs['Object'], m2.inputs[0]); L.new(m2.outputs[0], field.inputs['Vector'])
-    mul = node('ShaderNodeMath', operation='MULTIPLY'); mul.inputs[1].default_value = 26
+    mul = node('ShaderNodeMath', operation='MULTIPLY'); mul.inputs[1].default_value = 34
     frac = node('ShaderNodeMath', operation='PINGPONG'); frac.inputs[1].default_value = 1
     L.new(field.outputs[0], mul.inputs[0]); L.new(mul.outputs[0], frac.inputs[0])
     # Fine fibres
-    m3 = node('ShaderNodeMapping'); m3.inputs['Scale'].default_value = (.55, 22, 1)
-    fibre = node('ShaderNodeTexNoise', Scale=2.0, Detail=6.0, Roughness=.62)
+    m3 = node('ShaderNodeMapping'); m3.inputs['Scale'].default_value = (.42, 30, 1)
+    fibre = node('ShaderNodeTexNoise', Scale=2.4, Detail=9.0, Roughness=.68)
     L.new(tc.outputs['Object'], m3.inputs[0]); L.new(m3.outputs[0], fibre.inputs['Vector'])
     # Pores: short dark dashes
-    m4 = node('ShaderNodeMapping'); m4.inputs['Scale'].default_value = (1.6, 46, 1)
+    m4 = node('ShaderNodeMapping'); m4.inputs['Scale'].default_value = (1.9, 60, 1)
     pore = node('ShaderNodeTexNoise', Scale=2.2, Detail=1.0)
     L.new(tc.outputs['Object'], m4.inputs[0]); L.new(m4.outputs[0], pore.inputs['Vector'])
     pr = node('ShaderNodeValToRGB')
@@ -182,20 +182,20 @@ def walnut(nt):
         n.inputs[0].default_value = f
         L.new(a, n.inputs[2]); L.new(b, n.inputs[3])
         return n.outputs[0]
-    v = mix(frac.outputs[0], fibre.outputs[0], .55)
-    v = mix(v, wander.outputs[0], .38)
+    v = mix(frac.outputs[0], fibre.outputs[0], .74)
+    v = mix(v, wander.outputs[0], .30)
     ramp = node('ShaderNodeValToRGB')
     cr = ramp.color_ramp
     cr.elements[0].position, cr.elements[1].position = .26, .74
-    cr.elements[0].color = (.050, .024, .012, 1)
-    cr.elements[1].color = (.265, .140, .070, 1)
-    e = cr.elements.new(.50); e.color = (.135, .066, .032, 1)
+    cr.elements[0].color = (.058, .030, .017, 1)
+    cr.elements[1].color = (.250, .142, .080, 1)
+    e = cr.elements.new(.50); e.color = (.138, .072, .039, 1)
     L.new(v, ramp.inputs[0])
     dark = N.new('ShaderNodeMix'); dark.data_type = 'RGBA'; dark.blend_type = 'MULTIPLY'
-    dark.inputs[0].default_value = .5
+    dark.inputs[0].default_value = .62
     L.new(ramp.outputs[0], dark.inputs[6]); L.new(pr.outputs[0], dark.inputs[7])
     L.new(dark.outputs[2], bsdf.inputs['Base Color'])
-    bump = node('ShaderNodeBump', Strength=.35, Distance=.02)
+    bump = node('ShaderNodeBump', Strength=.5, Distance=.02)
     L.new(mix(fibre.outputs[0], pr.outputs[0], .5), bump.inputs['Height'])
     L.new(bump.outputs[0], bsdf.inputs['Normal'])
 
@@ -206,7 +206,7 @@ def make_wood():
     bake_plane(s, 'walnut', 8, 4, walnut, [('DIFFUSE', 'w_c.png', 'sRGB'), ('NORMAL', 'w_n.png', 'Non-Color')], res)
     save('walnut')
     webp(TMP + '/w_c.png', 'walnut-color.webp', 78)
-    webp(TMP + '/w_n.png', 'walnut-normal.webp', 70, (1024, 512))
+    webp(TMP + '/w_n.png', 'walnut-normal.webp', 62, (1024, 512))
 
 
 # ───────────────────────── book cloth
@@ -240,6 +240,49 @@ def make_cloth():
     bake_plane(s, 'cloth', 1, 1, cloth, [('NORMAL', 'c_n.png', 'Non-Color')], (512, 512), 4)
     save('cloth')
     webp(TMP + '/c_n.png', 'cloth-normal.webp', 80, (256, 256))
+
+
+# ───────────────────────── leather grain and the edges of the pages
+def make_surface():
+    rng = np.random.default_rng(11)
+    # Leather: pebbles between fine creases. Distances wrap round, so the tile repeats without a seam
+    n = 256
+    pts = np.concatenate([rng.random((620, 2))])
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    near = np.full((2, n, n), 9.0)
+    for px, py in pts:
+        dx, dy = np.abs(xx - px), np.abs(yy - py)
+        d = np.hypot(np.minimum(dx, 1 - dx), np.minimum(dy, 1 - dy) * 1.25)
+        near[1] = np.where(d < near[0], near[0], np.minimum(near[1], d)); near[0] = np.minimum(near[0], d)
+    h = np.clip((near[1] - near[0]) * 34, 0, 1) ** .6
+    gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * .9, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .9
+    k = 1 / np.sqrt(gx * gx + gy * gy + 1)
+    nm = np.stack([-gx * k, gy * k, k], -1) * .5 + .5
+    Image.fromarray((nm * 255).astype('uint8')).save(os.path.join(OUT, 'leather-normal.webp'), quality=82, method=6)
+
+    # Page edges: across the image is the thickness of the book (5 cm), down it is the length of a sheet.
+    # Single sheets blur together from a distance, so there are three sizes of line: sheets, folded gatherings, and slow drift.
+    W, H = 1024, 256
+    x = np.arange(W)
+    sheets, at = np.zeros(W), 0
+    while at < W:                             # one sheet: a pale edge and a thin gap, never quite the same width
+        w = int(rng.integers(4, 8)); tone = rng.normal(0, .035)
+        sheets[at:at + w] += tone; sheets[at:at + 1] -= rng.uniform(.05, .15); at += w
+    folds = np.zeros(W)
+    for i in range(13):                       # gatherings
+        c = (i + .5) * W / 13 + rng.normal(0, 8)
+        folds -= rng.uniform(.10, .20) * np.exp(-(((x - c + W / 2) % W - W / 2) / rng.uniform(4, 7)) ** 2)
+    drift = sum(rng.normal(0, .016) * np.sin(2 * np.pi * (k * x / W + rng.random())) for k in (1, 2, 3, 5))
+    profile = 1 + sheets + folds + drift
+    rows = []
+    phase = rng.random(4)
+    for j in range(H):                        # sheets are not perfectly straight
+        v = j / H
+        shift = 2.2 * np.sin(2 * np.pi * (v + phase[0])) + 1.1 * np.sin(2 * np.pi * (3 * v + phase[1])) + .5 * np.sin(2 * np.pi * (7 * v + phase[2]))
+        rows.append(np.interp((x + shift) % W, np.arange(W + 1), np.append(profile, profile[0])))
+    img = np.array(rows) + rng.normal(0, .012, (H, W))
+    img = np.clip(img * .93, 0, 1)[..., None] * np.array([1, .985, .955])
+    Image.fromarray((img * 255).astype('uint8')).save(os.path.join(OUT, 'page-edges.webp'), quality=84, method=6)
 
 
 # ───────────────────────── shelf
@@ -276,11 +319,11 @@ def make_shelf(kind, W):
     top = z[2] + BOARD
     for sx in (-1, 1):
         a, b = sorted((sx * hw, sx * (hw + SIDE)))
-        add(box('side', a, b, 0, DEPTH, 0, z[2], .022), True)
+        add(box('side', a, b, 0, DEPTH, 0, z[2], .026, 3), True)
     for i, zz in enumerate(z[:2]):            # shelves: a deep board behind a thicker front rail
         add(box('board', -hw, hw, .10, DEPTH, zz + BOARD - .26, zz + BOARD, .012))
-        add(box('rail', -hw + .002, hw - .002, .015, .115, zz, zz + BOARD + .001, .02))
-    add(box('top', -hw - SIDE - .13, hw + SIDE + .13, -.13, DEPTH + .02, z[2] + .16, top, .03))
+        add(box('rail', -hw + .002, hw - .002, .015, .115, zz, zz + BOARD + .001, .024, 3))
+    add(box('top', -hw - SIDE - .13, hw + SIDE + .13, -.13, DEPTH + .02, z[2] + .16, top, .036, 4))
     add(box('cornice', -hw - SIDE - .05, hw + SIDE + .05, -.05, DEPTH, z[2], z[2] + .165, .025))
     add(box('plinth', -hw, hw, .09, .2, 0, PLINTH + .01, .012))
     planks = round(W / 1.02)
@@ -350,11 +393,15 @@ def make_book():
     obs = []
     groove = .10
     for name in ('front', 'back'):            # boards: hinge groove by the spine, softened edges
-        o = box(name, groove, BW, -CV / 2, CV / 2, -BH / 2, BH / 2, .016)
+        o = box(name, groove, BW, -CV / 2, CV / 2, -BH / 2, BH / 2, .018, 3)
         o.data.materials.append(cl); o.data.materials.append(en)
+        # The endpaper stops short of the edge, where the cover material is turned in
         inner = 1 if name == 'front' else -1
-        for p in o.data.polygons:
-            if p.normal.y * inner > .9: p.material_index = 1
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        face = max((f for f in bm.faces if f.normal.y * inner > .9), key=lambda f: f.calc_area())
+        bmesh.ops.inset_region(bm, faces=[face], thickness=.042, depth=-.004)
+        face.material_index = 1
+        bm.to_mesh(o.data); bm.free()
         planar_uv(o, (0, 1 if name == 'front' else -1), 2, None)
         obs.append(o)
         # cloth joint, a shallow valley between the board and the spine
@@ -402,7 +449,7 @@ def make_book():
     obs.append(o)
     # Page block with a hollowed fore-edge, used while the book is on the shelf
     bm = bmesh.new()
-    pt, ph, seg = BT - 2 * CV, BH - .14, 10
+    pt, ph, seg = BT - 2 * CV, BH - .10, 14
     rows = []
     for i in range(seg + 1):
         a = -1 + 2 * i / seg
@@ -419,7 +466,25 @@ def make_book():
     for p in me.polygons:
         for li in p.loop_indices:
             c = me.vertices[me.loops[li].vertex_index].co
-            uv[li].uv = (c.y / pt + .5, c.z / ph + .5) if abs(p.normal.x) > .5 else (c.y / pt + .5, c.x / BW)
+            uv[li].uv = (.5 - c.y / pt, c.z / ph + .5) if abs(p.normal.x) > .5 else (.5 - c.y / pt, c.x / BW)
+    obs.append(o)
+    # Headbands: the small striped rolls at the top and bottom of the spine
+    bm = bmesh.new()
+    seg, ring, rr = 12, 6, .021
+    for end in (-1, 1):
+        rows = []
+        for i in range(seg + 1):
+            a = -1 + 2 * i / seg
+            x, y, zz = .012 - .055 * (1 - a * a), a * pt / 2, end * (ph / 2 + .004)
+            rows.append([bm.verts.new((x + rr * math.cos(k * 2 * math.pi / ring), y, zz + rr * math.sin(k * 2 * math.pi / ring))) for k in range(ring)])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(ring): bm.faces.new((a[k], b[k], b[(k + 1) % ring], a[(k + 1) % ring]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = mesh_object('headbands', bm)
+    activate(o); bpy.ops.object.shade_smooth()
+    o.data.materials.append(pp)
+    me = o.data; uv = me.uv_layers.new(name='UVMap').data
+    for l in me.loops: uv[l.index].uv = (me.vertices[l.vertex_index].co.y / .03, .5)
     obs.append(o)
     for o in obs:                             # pose for the .blend: a closed book
         if o.name.startswith('front'): o.location.y = -(BT - CV) / 2
@@ -430,22 +495,6 @@ def make_book():
 
 
 # ───────────────────────── objects
-def lathe(name, prof, seg=44):
-    P = [np.array(p) for p in [prof[0]] + prof + [prof[-1]]]      # smooth curve through the profile
-    prof = [tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
-            for a, b, c, d in zip(P, P[1:], P[2:], P[3:]) for t in (0, .5)] + [prof[-1]]
-    prof = [(max(r, .0001), z) for r, z in prof]
-    bm = bmesh.new()
-    rings = [[bm.verts.new((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)] for r, z in prof]
-    for a, b in zip(rings, rings[1:]):
-        for i in range(seg): bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
-    bm.faces.new(list(reversed(rings[0])))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    o = mesh_object(name, bm)
-    activate(o); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
-    return o
-
-
 def tube(name, pts, r, res=6):
     c = bpy.data.curves.new(name, 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 2; c.use_fill_caps = True
     c.resolution_u = res
@@ -482,9 +531,8 @@ def join(name, obs, mats):
 
 def make_props():
     reset()
-    red, cream, steel = material('red_enamel', (142, 62, 48), .42), material('cream_enamel', (226, 214, 186), .42), material('steel', (150, 148, 142), .34, .9)
-    glass, brass = material('dark_glass', (34, 44, 50), .12), material('brass', (188, 152, 92), .32, .9)
-    glaze, dry = material('glaze', (58, 84, 92), .28), material('dry_stem', (142, 112, 72), .9)
+    red, cream, steel = material('red_enamel', (150, 78, 72), .6), material('cream_enamel', (226, 214, 186), .42), material('steel', (150, 148, 142), .34, .9)
+    glass = material('dark_glass', (34, 40, 38), .2)
     # Toy helicopter, nose to the left (-x)
     hx = [
         (ball('body', (0, 0, .56), (.50, .30, .32)), red),
@@ -511,42 +559,13 @@ def make_props():
         for x in (-.20, .24):
             hx.append((tube('strut', [(x, y * .6, .28), (x, y * .92, .15), (x, y, .035)], .018, 4), steel))
     heli = join('helicopter', *zip(*hx))
-    # Vase with a few dry stems
-    vase = lathe('v', [(.0001, 0), (.27, 0), (.29, .03), (.40, .30), (.445, .55), (.40, .80), (.24, 1.02), (.165, 1.16), (.16, 1.28), (.205, 1.36), (.185, 1.365), (.14, 1.28), (.14, 1.1)])
-    vs = [(vase, glaze)]
-    random.seed(3)
-    for i in range(6):
-        a = i * 1.05 + .3; lean = .14 + .09 * (i % 3); h = 2.15 + .12 * (i % 3) - .09 * (i % 2)
-        ex, ey = math.cos(a) * lean * 2.0, math.sin(a) * lean * 1.3
-        vs.append((tube('stem', [(0, 0, 1.0), (ex * .35, ey * .35, 1.55), (ex, ey, h)], .010, 3), dry))
-        for k in range(7):
-            t = k / 7
-            p = (ex * (1 - .14 * t) + .035 * math.cos(k * 2.4), ey * (1 - .14 * t) + .035 * math.sin(k * 2.4), h - .42 * t)
-            vs.append((ball('seed', p, (.026, .026, .046), 6), dry))
-    vase = join('vase', *zip(*vs))
-    # Brass bookend: an open quarter arch on a foot
-    bm = bmesh.new()
-    ts = np.linspace(0, math.pi / 2, 24)
-    arc = lambda r, h, x0, z0: [(x0 + r * math.sin(t), z0 + h * math.cos(t)) for t in ts]
-    outer, inner = [(0, 0)] + arc(.92, 1.32, 0, 0), [(.11, .11)] + arc(.70, 1.08, .11, .11)
-    V = [[[bm.verts.new((x, y, z)) for x, z in ring] for ring in (outer, inner)] for y in (0, .62)]
-    n = len(outer)
-    for i in range(n):
-        j = (i + 1) % n
-        bm.faces.new((V[0][0][i], V[0][0][j], V[0][1][j], V[0][1][i])); bm.faces.new((V[1][0][j], V[1][0][i], V[1][1][i], V[1][1][j]))
-        bm.faces.new((V[0][0][j], V[0][0][i], V[1][0][i], V[1][0][j])); bm.faces.new((V[0][1][i], V[0][1][j], V[1][1][j], V[1][1][i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    be = mesh_object('b', bm); bevel(be, .014, 2, 40)
-    be = join('bookend', [be], [brass])
-    # Spread them out for the .blend, then export at the origin
-    vase.location.x, be.location.x = 2.4, 3.6
     save('props')
-    vase.location.x = be.location.x = 0
-    export('props', [heli, vase, be])
+    export('props', [heli])
 
 
 if want('wood'): make_wood()
 if want('cloth'): make_cloth()
+if want('surface'): make_surface()
 if want('shelf'):
     for k, w in SHELVES.items(): make_shelf(k, w)
 if want('book'): make_book()

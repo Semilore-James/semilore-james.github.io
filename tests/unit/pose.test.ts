@@ -6,9 +6,9 @@ import type { Book } from '../../src/shelf/types.ts';
 
 const size = { w: 0.7, h: 2.4, d: 1.6 };
 const rest = { x: 1, y: 0.76, z: -0.15 };
-const read = { x: 0, y: 3.7, z: 11, closedX: -0.8 };
+const read = { x: 0, y: 3.7, z: 11, closedX: -0.8, eye: 4 };
 const book = (id: string, tier: Book['tier'], thickness = 6.5): Book => ({
-  id, tier, title: id, label: '', href: '/', design: { cover: 'plain', cloth: '#000', foil: '#fff', paper: '#fff', endpaper: '#fff', height: 24, depth: 16, thickness, spine: [id] },
+  id, tier, title: id, label: '', href: '/', design: { cover: 'plain', binding: 'cloth', cloth: '#000', foil: '#fff', paper: '#fff', endpaper: '#fff', height: 24, depth: 16, thickness, spine: [id] },
 });
 
 test('a book at t = 0 is exactly where it rests', () => {

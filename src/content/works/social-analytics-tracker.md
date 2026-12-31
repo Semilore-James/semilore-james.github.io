@@ -20,9 +20,11 @@ plate:
   caption: Redrawn, with the account name removed.
 book:
   cover: pulse
-  cloth: '#9D6350'
-  foil: '#F3E3C6'
-  endpaper: '#E7CDB4'
+  binding: printed
+  cloth: '#527B78'
+  foil: '#F3E9D9'
+  paper: '#F1E9D8'
+  endpaper: '#E8B477'
   height: 24
   depth: 16
   thickness: 6.2

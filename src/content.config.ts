@@ -8,6 +8,8 @@ const colour = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use a six-figure colour su
 const book = z.object({
   /** A drawing from src/shelf/covers.ts. Leave it as "plain" for a new book. */
   cover: z.string().default('plain'),
+  /** cloth has a weave, leather a grain, printed is smooth board. */
+  binding: z.enum(['cloth', 'leather', 'printed']).default('cloth'),
   cloth: colour,
   foil: colour,
   paper: colour.default('#F2EDE1'),

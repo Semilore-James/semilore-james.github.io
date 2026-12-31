@@ -22,9 +22,11 @@ plate:
   caption: Redrawn from the 2.0 screens, with example data.
 book:
   cover: moons
-  cloth: '#23304E'
-  foil: '#D9D3BE'
-  endpaper: '#8FA0B8'
+  binding: leather
+  cloth: '#2C3230'
+  foil: '#E8B477'
+  paper: '#F3EBDA'
+  endpaper: '#86BCE1'
   height: 25
   depth: 16.4
   thickness: 7.4

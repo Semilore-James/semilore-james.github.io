@@ -16,9 +16,11 @@ panel:
   lesson: A stock record is only as good as the handovers behind it.
 book:
   cover: ledger
-  cloth: '#5A2A34'
-  foil: '#D9B878'
-  endpaper: '#D8CBAE'
+  binding: cloth
+  cloth: '#96504A'
+  foil: '#EBCB8B'
+  paper: '#EDE2CB'
+  endpaper: '#BEBDB0'
   height: 23.4
   depth: 16
   thickness: 6.2

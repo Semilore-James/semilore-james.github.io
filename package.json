@@ -12,6 +12,7 @@
     "check": "astro check",
     "test": "node --test tests/unit/*.test.ts",
     "test:site": "playwright test --trace off",
+    "verify": "npm run check && npm test && npm run build && npm run test:site",
     "poster": "node tools/poster.mjs",
     "cv": "node tools/cv.mjs",
     "assets": "python tools/blender/build.py"
@@ -20,9 +21,10 @@
     "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/besley": "^6.0.1",
     "@fontsource-variable/hanken-grotesk": "^6.0.2",
+    "@fontsource-variable/libre-baskerville": "^6.0.2",
     "@fontsource-variable/literata": "^6.0.3",
     "@fontsource/anton": "^6.0.2",
-    "@fontsource/ibm-plex-mono": "^6.0.2",
+    "@fontsource/space-mono": "^6.0.2",
     "astro": "^7.5.5",
     "three": "^0.188.0"
   },

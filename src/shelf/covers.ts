@@ -9,11 +9,11 @@ import type { Book } from './types.ts';
 type Ctx = CanvasRenderingContext2D;
 export interface Art { color: HTMLCanvasElement; foil: HTMLCanvasElement }
 
-const SERIF = '"Besley Variable", Besley, Georgia, serif';
+const SERIF = '"Libre Baskerville Variable", "Libre Baskerville", Georgia, serif';
 const SANS = '"Hanken Grotesk Variable", "Hanken Grotesk", Arial, sans-serif';
-const MONO = '"IBM Plex Mono", "Courier New", monospace';
+const MONO = '"Space Mono", "Courier New", monospace';
 const TALL = 'Anton, Impact, "Arial Narrow", sans-serif';
-export const FACES = [`600 20px ${SERIF}`, `italic 500 20px ${SERIF}`, `700 20px ${SANS}`, `500 20px ${MONO}`, `400 20px ${TALL}`];
+export const FACES = [`600 20px ${SERIF}`, `italic 500 20px ${SERIF}`, `700 20px ${SANS}`, `400 20px ${MONO}`, `400 20px ${TALL}`];
 
 function random(seed: string) {
   let h = 2166136261;
@@ -35,7 +35,10 @@ class Pen {
     this.mask.fillStyle = '#000'; this.mask.fillRect(0, 0, W, H);
   }
   /** Stamped in foil: on the colour and the mask. */
-  foil(draw: (c: Ctx) => void, tint = this.b.design.foil) { this.run(this.color, tint, draw); this.run(this.mask, '#fff', draw); }
+  foil(draw: (c: Ctx) => void, tint = this.b.design.foil) {
+    // Pressed into the surface: a shadow under the upper edge, a glint along the lower one
+    for (const [d, edge] of [[-0.28, 'rgba(0,0,0,.42)'], [0.26, 'rgba(255,244,222,.2)']] as const) { this.color.save(); this.color.translate(d * 0.6, d); this.run(this.color, edge, draw); this.color.restore(); }
+    this.run(this.color, tint, draw); this.run(this.mask, '#fff', draw); }
   /** Printed. Covers any foil beneath it. */
   ink(tint: string, draw: (c: Ctx) => void) { this.run(this.color, tint, draw); this.run(this.mask, '#000', draw); }
   private run(c: Ctx, tint: string, draw: (c: Ctx) => void) {
@@ -150,8 +153,8 @@ const ledger: Draw = {
     p.foil((c) => { for (const y of [10, 13, H - 13, H - 10]) line(c, 0, y, W, y, 0.9); });
     p.ink('#E8DDC4', (c) => { c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 6; c.fillRect(W * 0.1, y0, W * 0.8, y1 - y0); });
     p.ink('#5E1F2B', (c) => { c.lineWidth = 0.7; c.strokeRect(W * 0.1 + 2, y0 + 2, W * 0.8 - 4, y1 - y0 - 4); });
-    p.color.save(); p.color.fillStyle = '#2B1A16'; down(p.color, W, p.b.design.spine, { face: MONO, weight: '500', track: -0.02 }, y0 + 9, y1 - 9, 0.52); p.color.restore();
-    p.mask.save(); p.mask.fillStyle = '#777'; down(p.mask, W, p.b.design.spine, { face: MONO, weight: '500', track: -0.02 }, y0 + 9, y1 - 9, 0.52); p.mask.restore();
+    p.color.save(); p.color.fillStyle = '#2B1A16'; down(p.color, W, p.b.design.spine, { face: MONO, weight: '400', track: -0.02 }, y0 + 9, y1 - 9, 0.52); p.color.restore();
+    p.mask.save(); p.mask.fillStyle = '#777'; down(p.mask, W, p.b.design.spine, { face: MONO, weight: '400', track: -0.02 }, y0 + 9, y1 - 9, 0.52); p.mask.restore();
     p.foil((c) => tally(c, 5, W / 2 - 6.4, H - 44, 17, 1));
   },
   front(p) {
@@ -159,10 +162,10 @@ const ledger: Draw = {
     p.foil((c) => { c.lineWidth = 0.9; c.strokeRect(9, 9, W - 18, H - 18); author(c, W, H - 6); });
     p.ink('#EAE0C8', (c) => { c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fillRect(x, y, w, h); });
     p.ink('#2B1A16', (c) => {
-      const t: Type = { face: MONO, weight: '500', track: -0.03, lead: 1.08 };
+      const t: Type = { face: MONO, weight: '400', track: -0.03, lead: 1.08 };
       text(c, ['Stock', 'Investigation'], t, x + 9, y + 21, fit(c, ['Stock', 'Investigation'], t, w - 18, 60));
       const top = y + 50, row = (h - 62) / 5, mid = x + w * 0.52;
-      text(c, ['On paper'], { face: MONO, weight: '500' }, x + 9, top, 5); text(c, ['On the floor'], { face: MONO, weight: '500' }, mid + 5, top, 5);
+      text(c, ['On paper'], { face: MONO, weight: '400' }, x + 9, top, 5); text(c, ['On the floor'], { face: MONO, weight: '400' }, mid + 5, top, 5);
       c.globalAlpha = 0.55; line(c, x + 9, top + 3.5, x + w - 9, top + 3.5, 0.7); line(c, mid, top - 5, mid, y + h - 9, 0.5);
       for (let i = 1; i < 5; i++) line(c, x + 9, top + 3.5 + i * row, x + w - 9, top + 3.5 + i * row, 0.3);
       c.globalAlpha = 1;

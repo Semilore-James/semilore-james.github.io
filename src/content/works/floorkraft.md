@@ -20,9 +20,11 @@ plate:
   caption: Three branches, one list of jobs. A drawing, so no customer details are shown.
 book:
   cover: floor
-  cloth: '#2E4538'
-  foil: '#D3AB5E'
-  endpaper: '#C9B48A'
+  binding: cloth
+  cloth: '#46644B'
+  foil: '#E3BD72'
+  paper: '#EFE6D2'
+  endpaper: '#D4AE64'
   height: 26
   depth: 17
   thickness: 8.2

@@ -66,25 +66,25 @@ let current: Book | null = null, next: Book | null = null, shown: '3d' | 'flat' 
 /** Two pages if they would be comfortable to read, otherwise one full sheet. */
 function plan(b: Book): { sheet: boolean; at: OpenPlan } {
   const W = document.documentElement.clientWidth, H = innerHeight, d = b.design, o = openPages({ w: d.thickness / 10, h: d.height / 10, d: d.depth / 10 }), shape = o.height / o.reach;
-  const h = Math.min((H - 118) * 0.985, (W * 0.445) * shape, 860), w = h / shape;
+  const h = Math.min((H - 118) * 0.925, (W * 0.415) * shape, 820), w = h / shape;
   if (w >= 335 && h >= 520) return { sheet: false, at: { mode: 'spread', cx: W / 2, cy: (H - 62) / 2, pageHeight: h } };
   return { sheet: true, at: W < H ? { mode: 'single', cx: W / 2, cy: H / 2, pageHeight: Math.min(H * 0.86, W * 0.94 * shape) } : { mode: 'spread', cx: W / 2, cy: H / 2, pageHeight: H * 0.92 } };
 }
-/** On a short page the picture gives way, and the first two parts move across to the left. */
-function share(short: boolean) {
+/** On a short page the picture gives way, and the first parts move across to the left. */
+function share(parts: number) {
   const [left, right] = pagesBox.querySelectorAll<HTMLElement>('.side'), list = right?.querySelector('dl'), figure = left?.querySelector<HTMLElement>('figure, .with');
-  if (!list || !figure || short === !!left.querySelector('dl')) return;
-  figure.hidden = short;
-  if (short) { const dl = document.createElement('dl'); dl.append(...[...list.children].slice(0, 2)); left.append(dl); }
-  else { const dl = left.querySelector('dl')!; list.prepend(...dl.children); dl.remove(); }
+  if (!list || !figure) return;
+  const moved = left.querySelector('dl'); if (moved) { list.prepend(...moved.children); moved.remove(); }
+  figure.hidden = parts > 0;
+  if (parts) { const dl = document.createElement('dl'); dl.append(...[...list.children].slice(0, parts)); left.append(dl); }
 }
 function lay(p: Pages, b: Book) {
   const [left, right] = pagesBox.querySelectorAll<HTMLElement>('.side'), h = p.left.height, inner = Math.max(p.left.width * 0.125, 40), outer = p.left.width * 0.095;
   for (const [el, r, pad] of [[left, p.left, `${h * 0.062}px ${inner}px ${h * 0.05}px ${outer}px`], [right, p.right, `${h * 0.062}px ${outer}px ${h * 0.05}px ${inner}px`]] as const)
     Object.assign(el.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, padding: pad });
   const over = () => [left, right].some((e) => e.scrollHeight > e.clientHeight + 1);
-  for (const short of [false, true]) {
-    share(short); let size = Math.min(18.5, Math.max(14.5, p.left.width * 0.034));
+  for (const parts of [0, 2, 3]) {
+    share(parts); let size = Math.min(18.5, Math.max(14.5, p.left.width * 0.034));
     do pagesBox.style.fontSize = `${size}px`; while (over() && (size -= 0.25) >= 14);
     if (!over()) break;
   }
@@ -102,13 +102,13 @@ function fill(b: Book) {
 function showFlat(b: Book) {
   shown = 'flat'; const { sheet } = plan(b);
   dialog.classList.add('flat'); dialog.classList.toggle('sheet', sheet); pagesBox.removeAttribute('style');
-  if (sheet) { share(false); pagesBox.querySelectorAll('.side').forEach((s) => s.removeAttribute('style')); return; }
+  if (sheet) { share(0); pagesBox.querySelectorAll('.side').forEach((s) => s.removeAttribute('style')); return; }
   const p = flatPages(b), O = p.left; Object.assign(pagesBox.style, { left: `${O.left}px`, top: `${O.top}px`, width: `${O.width * 2}px`, height: `${O.height}px` });
   set({ left: { ...p.left, left: 0, top: 0 }, right: { ...p.right, left: O.width, top: 0 } }, b);
 }
 /** Page text is set in faces the rest of the home page does not use, so measure again once they arrive. */
 let laid: [Pages, Book] | null = null;
-const loadFaces = () => Promise.all(["400 16px 'Literata Variable'", "700 16px 'Hanken Grotesk Variable'"].map((f) => document.fonts.load(f, 'Aa')));
+const loadFaces = () => Promise.all(["400 16px 'Libre Baskerville Variable'", "400 16px 'Space Mono'", "700 16px 'Space Mono'"].map((f) => document.fonts.load(f, 'Aa')));
 let faces: Promise<unknown> | null = null;
 function set(p: Pages, b: Book) { laid = [p, b]; lay(p, b); void (faces ??= loadFaces()).then(() => { if (laid?.[0] === p && current === b) lay(p, b); }); }
 function progress(t: number, text: number) {
@@ -194,7 +194,7 @@ let sized = 0;
 const onSize = () => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => {
   if (scene && scene.kind !== kind()) { const reopen = current; if (reopen) finish(); scene.dispose(); scene = null; section.classList.remove('live'); freshCanvas(); void start(); return; }
   if (current && shown === 'flat') return showFlat(current);
-  if (current && scene) { hold(); const { sheet, at } = plan(current); dialog.classList.toggle('sheet', sheet); const p = scene.reaim(at); if (sheet) { share(false); pagesBox.removeAttribute('style'); pagesBox.style.opacity = '1'; pagesBox.querySelectorAll('.side').forEach((s) => s.removeAttribute('style')); } else if (p) set(p, current); return; }
+  if (current && scene) { hold(); const { sheet, at } = plan(current); dialog.classList.toggle('sheet', sheet); const p = scene.reaim(at); if (sheet) { share(0); pagesBox.removeAttribute('style'); pagesBox.style.opacity = '1'; pagesBox.querySelectorAll('.side').forEach((s) => s.removeAttribute('style')); } else if (p) set(p, current); return; }
   rest();
 }); };
 new ResizeObserver(onSize).observe(section); addEventListener('resize', onSize);

@@ -23,9 +23,11 @@ plate:
 gallery: logistics
 book:
   cover: routes
-  cloth: '#8297A3'
-  foil: '#1B2B3B'
-  endpaper: '#D5DADB'
+  binding: printed
+  cloth: '#8FAFC2'
+  foil: '#202624'
+  paper: '#F2ECDF'
+  endpaper: '#D9D3C2'
   height: 25.6
   depth: 16.6
   thickness: 6.6

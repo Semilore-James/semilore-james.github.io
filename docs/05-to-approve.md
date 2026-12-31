@@ -5,6 +5,7 @@ Things only Semilore can decide or supply. None of them stops the site from work
 ## Needed before going live
 
 1. **Contact address.** Set the `CONTACT_EMAIL` repository variable. Until then the form and email links are left out.
+   Then approve the merge into `main`, which publishes the site.
 2. **CV.** The PDF is generated from the work history on the Experience page. Read it once, then reprint it with the address included.
 
 ## Words to confirm
