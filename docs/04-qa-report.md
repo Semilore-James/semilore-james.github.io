@@ -112,7 +112,9 @@ Sentences that still need the owner's eye are in [05-to-approve.md](05-to-approv
 
 ## Final smoke test
 
-Run after the last code change: 65 of 65 browser tests and 7 of 7 unit tests passed on GitHub, in the same workflow that will publish the site. The deploy and live steps were skipped, as they should be on a branch. They have not run with this version yet.
+Run after the last code change: 65 of 65 browser tests and 7 of 7 unit tests passed on GitHub, in the same workflow that will publish the site. The deploy and live steps were skipped, as they should be on a branch.
+
+The merge into `main` (`c66b77f`) then ran all of it again, deployed, and passed the check of the public site: it serves that commit, every page answers, and on the homepage the 3D shelf loads and a book opens and goes back without console errors. This build had no `CONTACT_EMAIL`, so it has no contact form or email link.
 
 GitHub's machines showed two things this one did not. Stock Chromium starts the Tab order from the place the visitor has scrolled to, so the first Tab at the shelf reaches the first book. And while the 3D shelf is drawn without a graphics chip, a link opened in a second tab waits; with the picture of the shelf it opens at once.
 
