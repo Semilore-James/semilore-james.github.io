@@ -30,7 +30,8 @@ test('no accessibility faults with a book open', async ({ page }) => {
 });
 
 test('the whole shelf can be used from the keyboard', async ({ page }) => {
-  await shelf(page); await page.keyboard.press('Tab'); await expect(page.locator('.skip')).toBeFocused();
+  await shelf(page); await page.keyboard.press('Tab');
+  const at = await page.evaluate(() => `${document.hasFocus()} ${document.activeElement?.outerHTML.slice(0, 90)}`); await expect(page.locator('.skip'), `first Tab stop; found: ${at}`).toBeFocused();
   await spine(page, BOOKS[0]).focus();
   for (const id of BOOKS) { await expect(spine(page, id)).toBeFocused(); expect(await spine(page, id).evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid'); await page.keyboard.press('Tab'); }
   await spine(page, 'jotstak').focus(); await page.keyboard.press('Enter'); await opened(page, 'jotstak');

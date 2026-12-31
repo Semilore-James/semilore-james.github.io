@@ -67,7 +67,7 @@ test('a click outside, the browser back button and the arrow keys all work', asy
 
 test('a middle or modified click still opens the page as a link', async ({ page, context }) => {
   await shelf(page); const [tab] = await Promise.all([context.waitForEvent('page'), spine(page, 'jotstak').click({ modifiers: ['ControlOrMeta'] })]);
-  await expect(tab).toHaveURL(/library\/jotstak/); expect((await state(page)).current).toBe(null);
+  await tab.waitForLoadState('domcontentloaded'); expect(tab.url()).toMatch(/library\/jotstak/); expect((await state(page)).current).toBe(null);
 });
 
 test('losing the graphics context falls back to the picture, and books still open', async ({ page }) => {

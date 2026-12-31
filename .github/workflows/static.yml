@@ -72,7 +72,10 @@ jobs:
         run: mkdir dist && tar -xf artifact.tar -C dist
       - name: Browser tests (routes, links, shelf, books, phones, accessibility)
         run: npm run test:site -- --shard=${{ matrix.part }}/8
-      - name: Keep what a failed test saw
+      - name: Show what a failed test saw
+        if: failure()
+        run: cat test-results/*/error-context.md | head -c 30000
+      - name: Keep it too
         if: failure()
         uses: actions/upload-artifact@v4
         with:
