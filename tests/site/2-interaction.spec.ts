@@ -65,9 +65,14 @@ test('a click outside, the browser back button and the arrow keys all work', asy
   await page.goBack(); await expect(page.locator('#reader')).toBeHidden();
 });
 
-test('a middle or modified click still opens the page as a link', async ({ page, context }) => {
-  await shelf(page); const [tab] = await Promise.all([context.waitForEvent('page'), spine(page, 'jotstak').click({ modifiers: ['ControlOrMeta'] })]);
-  await tab.waitForLoadState('domcontentloaded'); expect(tab.url()).toMatch(/library\/jotstak/); expect((await state(page)).current).toBe(null);
+for (const kind of ['flat', '3d&sharp=0.2']) test(`a modified click still opens the page as a link (shelf=${kind})`, async ({ page, context }) => {
+  await shelf(page, `shelf=${kind}`);
+  const asked = context.waitForEvent('request', (r) => r.isNavigationRequest() && r.url().endsWith('/library/jotstak/'));
+  const [tab] = await Promise.all([context.waitForEvent('page'), spine(page, 'jotstak').click({ modifiers: ['ControlOrMeta'] })]);
+  await asked; expect((await state(page)).current).toBe(null); await expect(page).toHaveURL(/shelf=/);
+  // Without a graphics chip the 3D shelf can keep a second tab waiting, so only the flat one checks what arrives
+  if (kind === 'flat') { await tab.waitForURL(/library\/jotstak/); await expect(tab.locator('h1')).toHaveText('Jotstak'); }
+}); expect((await state(page)).current).toBe(null);
 });
 
 test('losing the graphics context falls back to the picture, and books still open', async ({ page }) => {

@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 const live = process.env.SITE_URL;
 const system = '/opt/pw-browsers/chromium';
 export default defineConfig({
-  testDir: 'tests/site', fullyParallel: true, timeout: 90_000, reporter: 'list', 
+  testDir: 'tests/site', fullyParallel: true, timeout: process.env.CI ? 240_000 : 90_000, reporter: 'list', 
   // GitHub's machines have no graphics chip. Two shelves at once would starve each other, so each machine draws one
   workers: process.env.CI ? 1 : 3, expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   use: { baseURL: live || 'http://localhost:4401', viewport: { width: 1280, height: 720 }, launchOptions: fs.existsSync(system) ? { executablePath: system } : {} },
