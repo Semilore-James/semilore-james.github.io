@@ -1,0 +1,51 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cover from '../../components/Cover.astro';
+import { getWorks, getWriting, pieceHref, workHref } from '../../data/library.ts';
+const works = await getWorks(), sim = (await getWriting()).filter((p) => p.data.simulated);
+const entries = [
+  ...works.map((w) => ({ id: w.id, href: workHref(w), title: w.data.title, kind: w.data.kind, years: w.data.years, text: w.data.summary, role: w.data.role, topics: w.data.topics as string[], book: w.data.book })),
+  ...sim.map((p) => ({ id: p.id, href: pieceHref(p), title: p.data.title, kind: 'Practice project', years: String(p.data.date.getUTCFullYear()), text: p.data.intro, role: 'Analysis and case design', topics: ['Data'], book: p.data.book })),
+];
+const kinds = ['Done at work', 'My own product', 'Practice project'], topics = ['Operations', 'Systems', 'Data', 'Technology'];
+const schema = { '@type': 'CollectionPage', name: 'Library', url: Astro.url.href, hasPart: entries.map((e) => ({ '@type': 'CreativeWork', name: e.title, url: new URL(e.href, Astro.site).href })) };
+---
+<Base title="Library" description="Works and builds by Semilore Atolagbe: operations, business systems, data and software projects, each with the problem, the approach and the result." schema={schema}>
+  <div class="page">
+    <header><h1>Library</h1><p class="lede">Things I've worked on and things I've built. Each one says plainly whether it was done at work, is a product of my own, or was practice.</p></header>
+    <form class="filter" hidden aria-label="Filter the library">
+      <fieldset><legend>Kind</legend>{['All', ...kinds].map((k, i) => <label><input type="radio" name="kind" value={i ? k : ''} checked={!i}><span>{k}</span></label>)}</fieldset>
+      <fieldset><legend>Subject</legend>{['All', ...topics].map((k, i) => <label><input type="radio" name="topic" value={i ? k : ''} checked={!i}><span>{k}</span></label>)}</fieldset>
+      <p class="count quiet small" role="status"></p>
+    </form>
+    <ul class="shelfmarks">
+      {entries.map((e, i) => <li data-kind={e.kind} data-topic={e.topics.join('|')}>
+        <div class="thumb"><Cover id={e.id} cloth={e.book?.cloth ?? '#F8F5ED'} foil={e.book?.foil ?? '#5B5447'} title={e.title} size={148} eager={i < 2} /></div>
+        <div><h2><a href={e.href}>{e.title}</a></h2><p class="meta">{e.kind}, {e.years}</p><p class="text">{e.text}</p><p class="meta">{e.topics.join(', ')}{e.href.includes('github.com') && '. Opens on GitHub'}</p></div>
+      </li>)}
+    </ul>
+  </div>
+</Base>
+<script>
+  const form = document.querySelector<HTMLFormElement>('.filter')!, items = [...document.querySelectorAll<HTMLElement>('.shelfmarks > li')], count = form.querySelector('.count')!;
+  form.hidden = false;
+  const wanted = new URLSearchParams(location.search);
+  for (const n of ['kind', 'topic']) { const v = wanted.get(n); const i = v && form.querySelector<HTMLInputElement>(`input[name=${n}][value="${CSS.escape(v)}"]`); if (i) i.checked = true; }
+  const apply = () => {
+    const d = new FormData(form), kind = String(d.get('kind')), topic = String(d.get('topic')); let n = 0;
+    for (const li of items) { const ok = (!kind || li.dataset.kind === kind) && (!topic || li.dataset.topic!.split('|').includes(topic)); li.hidden = !ok; if (ok) n++; }
+    count.textContent = n ? `${n} of ${items.length}` : 'Nothing matches both. Try one filter at a time.';
+    const q = new URLSearchParams(); if (kind) q.set('kind', kind); if (topic) q.set('topic', topic); history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
+  };
+  form.addEventListener('change', apply); form.addEventListener('submit', (e) => e.preventDefault()); apply();
+</script>
+<style>
+  .filter { margin-top: 2.8rem; display: flex; flex-wrap: wrap; gap: 1rem 3rem; align-items: end; } fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 1.25rem; } legend { font-size: 0.9375rem; color: var(--soft); padding: 0; }
+  label { position: relative; cursor: pointer; } input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; } label span { display: block; padding: 0.6rem 0; border-bottom: 2px solid transparent; } label:hover span { border-color: var(--rule); } input:checked + span { font-weight: 700; border-color: var(--oxblood); } input:focus-visible + span { outline: 3px solid var(--oxblood); outline-offset: 2px; } .count { padding: 0.6rem 0; }
+  .shelfmarks { list-style: none; margin: 2.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 31rem), 1fr)); gap: 3.2rem clamp(2rem, 5vw, 5rem); }
+  .shelfmarks li { position: relative; display: grid; grid-template-columns: 148px 1fr; gap: 1.7rem; align-items: start; } .shelfmarks li[hidden] { display: none; }
+  h2 { font-size: 1.5rem; } h2 a { text-decoration: none; } h2 a::after { content: ''; position: absolute; inset: 0; } li:hover h2 a { text-decoration: underline; text-decoration-color: var(--oxblood); }
+  .meta { color: var(--soft); font-size: 0.9375rem; margin-top: 0.4rem; } .text { margin-top: 0.75rem; } .text + .meta { margin-top: .75rem; }
+  .thumb :global(.cover) { transition: transform .35s cubic-bezier(.2,.7,.2,1); } li:hover .thumb :global(.cover) { transform: translateY(-5px); }
+  @media (max-width: 34rem) { .shelfmarks li { grid-template-columns: 92px 1fr; gap: 1.1rem; } .thumb :global(.cover) { width: 92px !important; } .thumb :global(.blank) { font-size: .75rem; } .shelfmarks { gap: 2.4rem; } h2 { font-size: 1.3rem; } }
+</style>

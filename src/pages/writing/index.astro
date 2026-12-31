@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getWriting, longDate, minutes, pieceHref } from '../../data/library.ts';
+const all = (await getWriting()).sort((a, b) => +b.data.date - +a.data.date), cats = [...new Set(all.map((p) => p.data.category))];
+const plain = (s = '') => s.replace(/<[^>]+>|[#>*`|]/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+const schema = { '@type': 'Blog', name: `Writing by Semilore Atolagbe`, url: Astro.url.href, blogPost: all.filter((p) => !p.data.href).map((p) => ({ '@type': 'BlogPosting', headline: p.data.title, datePublished: p.data.date.toISOString(), url: new URL(pieceHref(p), Astro.site).href })) };
+---
+<Base title="Writing" description="Essays and case files by Semilore Atolagbe on data, technology, infrastructure and how work gets done." schema={schema}>
+  <div class="page">
+    <header><h1>Writing</h1><p class="lede">Essays on data and technology, a case file you can investigate, and the story of how I got here.</p></header>
+    <form class="find" role="search" hidden>
+      <label class="q">Search<input type="search" name="q" autocomplete="off"></label>
+      <label>Category<select name="cat"><option value="">All</option>{cats.map((c) => <option>{c}</option>)}</select></label>
+      <p class="quiet small" role="status"></p>
+    </form>
+    <ol class="list">
+      {all.map((p) => <li data-cat={p.data.category} data-words={plain(`${p.data.title} ${p.data.intro} ${p.data.panel.map((x) => x.text).join(' ')} ${p.body}`)}>
+        <p class="when"><time datetime={p.data.date.toISOString().slice(0, 10)}>{longDate(p.data.date)}</time><span>{p.data.category}{p.data.simulated && ', simulated'}</span></p>
+        <div><h2><a href={pieceHref(p)}>{p.data.title}</a></h2><p class="text">{p.data.intro}</p>{!p.data.href && <p class="quiet small">{minutes(p.body)} minute read</p>}</div>
+      </li>)}
+    </ol>
+  </div>
+</Base>
+<script>
+  const form = document.querySelector<HTMLFormElement>('.find')!, items = [...document.querySelectorAll<HTMLElement>('.list > li')], status = form.querySelector('[role=status]')!;
+  form.hidden = false;
+  const apply = () => {
+    const d = new FormData(form), words = String(d.get('q')).toLowerCase().split(/\s+/).filter(Boolean), cat = String(d.get('cat')); let n = 0;
+    for (const li of items) { const ok = (!cat || li.dataset.cat === cat) && words.every((w) => li.dataset.words!.includes(w)); li.hidden = !ok; if (ok) n++; }
+    status.textContent = n ? `${n} of ${items.length}` : 'Nothing matches that. Try a shorter word.';
+  };
+  form.addEventListener('input', apply); form.addEventListener('submit', (e) => e.preventDefault()); apply();
+</script>
+<style>
+  .find { margin-top: 2.6rem; display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: end; } .find label { display: grid; gap: .25rem; font-size: .9375rem; color: var(--soft); } .q { flex: 0 1 22rem; }
+  input, select { font-size: 1.0625rem; color: var(--ink); background: var(--sheet); border: 1px solid #958b76; border-radius: 2px; padding: .6rem .75rem; min-height: 2.9rem; } .find p { padding: .75rem 0; }
+  .list { list-style: none; margin: 2.4rem 0 0; padding: 0; } .list li { position: relative; display: grid; grid-template-columns: 13.5rem minmax(0, 42rem); gap: .6rem clamp(2rem, 6vw, 6rem); padding: 2rem 0; border-top: 1px solid var(--rule); } .list li[hidden] { display: none; }
+  .when { color: var(--soft); font-size: .975rem; } .when span { display: block; } h2 { font-size: clamp(1.45rem, 2.4vw, 1.95rem); } h2 a { text-decoration: none; } h2 a::after { content: ''; position: absolute; inset: 0; } li:hover h2 a { text-decoration: underline; text-decoration-color: var(--oxblood); } .text { margin: .7rem 0 .5rem; }
+  @media (max-width: 48rem) { .list li { grid-template-columns: 1fr; } .when span { display: inline; } .when time::after { content: ', '; } }
+</style>

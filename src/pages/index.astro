@@ -1,0 +1,61 @@
+---
+import '@fontsource-variable/libre-baskerville/wght.css';
+import '@fontsource/space-mono/latin-400.css';
+import '@fontsource/space-mono/latin-700.css';
+import baskerville from '@fontsource-variable/libre-baskerville/files/libre-baskerville-latin-wght-normal.woff2?url';
+import mono from '@fontsource/space-mono/files/space-mono-latin-400-normal.woff2?url';
+import Base from '../layouts/Base.astro';
+import Shelf from '../components/Shelf.astro';
+import Reader from '../components/Reader.astro';
+import Contact from '../components/Contact.astro';
+import '../styles/press.css';
+import { SITE } from '../data/site.ts';
+import { getBooks } from '../data/library.ts';
+const books = await getBooks();
+const schema = { '@type': 'Person', name: SITE.name, url: Astro.site!.href, image: new URL('/og-image.jpg', Astro.site).href, description: SITE.description, jobTitle: 'Business operations, systems and technology', address: { '@type': 'PostalAddress', addressLocality: 'Abuja', addressCountry: 'NG' }, sameAs: [SITE.linkedin, SITE.github, SITE.x] };
+---
+<Base title={`${SITE.name}: ${SITE.descriptor}`} description={SITE.description} schema={schema} type="profile" plain look="press" theme="#F3E9D9" preload={[baskerville, mono]}>
+  <section class="hero" aria-labelledby="line">
+    <p class="folio"><span>{SITE.descriptor.split(' · ').map((t, i) => <>{i > 0 && ' '}<i>{t}{i < 2 && ' ·'}</i></>)}</span> <span>{SITE.location}</span></p>
+    <div class="cover"><h1 id="line"><span class="one">It never <br />was hard,</span> <span class="two">it just took a bit <br />of explaining.</span></h1></div>
+    <div class="band">
+      <p class="intro">I work across business operations, systems and technology, helping individuals understand their problems and put practical solutions in place.</p>
+      <a class="cue" href="#library">Take a book from the shelf <span aria-hidden="true">↓</span></a>
+    </div>
+  </section>
+  <Shelf books={books} />
+  <section class="back" id="contact" aria-label="Contact">
+    <Contact />
+    <p class="colophon">The books and shelf were modelled in Blender. The type is Libre Baskerville and Space Mono. Written and kept in Abuja, Nigeria.</p>
+  </section>
+  <Reader />
+</Base>
+<script>import '@fontsource-variable/libre-baskerville/wght-italic.css'; import '@fontsource/anton/400.css'; import '../shelf/reader.ts';</script>
+<style>
+  .folio { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; margin-inline: var(--edge); padding: 0.55rem 0; border-bottom: var(--hair); font: 400 var(--step-label)/1.5 var(--label); } .folio span:first-child { text-transform: uppercase; } .folio i { font-style: normal; white-space: nowrap; }
+  /* The first screen: the headline takes the room there is, and the top of the shelf shows below it */
+  .hero { overflow-x: clip; display: flex; flex-direction: column; min-height: calc(100svh - 4.9rem - 3.2rem); }
+  .cover { flex: 1; display: grid; align-content: center; margin-inline: var(--edge); padding-block: clamp(1.25rem, 4.5svh, 3.5rem); container-type: inline-size; }
+  /* Two lines of the same width. 8.4 and 14.08 are how wide each line sets at a size of 1 */
+  h1 { --measure: min(100cqi, 176svh); font-weight: 700; white-space: nowrap; } h1 span { display: block; letter-spacing: var(--lockup); } h1 br { display: none; }
+  .one { font-size: calc(var(--measure) / 8.4); line-height: 1.12; } .two { font-size: calc(var(--measure) / 14.08); line-height: 1.22; }
+  .band { background: var(--amber); padding: clamp(1.5rem, 3.6svh, 2.4rem) var(--edge) clamp(6rem, 15svh, 9.5rem); display: flex; justify-content: space-between; align-items: end; gap: 1.5rem clamp(2rem, 8vw, 9rem); }
+  .intro { font-size: var(--step-lead); line-height: 1.55; max-width: 36em; }
+  .cue { flex: none; font: 700 var(--step-label)/1.5 var(--label); padding: 0.75rem 0; text-decoration-color: currentColor !important; text-decoration-thickness: 2px; text-underline-offset: 0.45em; } .cue span { display: inline-block; margin-left: .2em; }
+  @media (hover: hover) { .cue:hover span { transform: translateY(.25em); } .cue span { transition: transform .22s ease-out; } }
+  /* The bookcase stands in front of the band */
+  .hero + :global(.shelf) { margin-top: calc(-1 * clamp(4.5rem, 11svh, 7rem)); }
+  .back { background: var(--charcoal); color: var(--cream); padding: var(--gap-xl) var(--edge) 2rem; position: relative; margin-top: -6px; box-shadow: inset 0 14px 18px -12px rgb(0 0 0 / .6); }
+  .back :global(:focus-visible) { outline-color: var(--amber); } .back :global(.slip :focus-visible) { outline-color: var(--terracotta-ink); }
+  .colophon { max-width: 80rem; margin: var(--gap-xl) auto 0; padding-top: 1.2rem; border-top: 1px solid rgb(212 174 100 / .55); font: 400 0.8125rem/1.6 var(--label); color: var(--stone); }
+  /* Tall, narrow screens: the same two sizes, each broken over two lines */
+  @media (max-width: 47.99rem), (max-width: 64rem) and (orientation: portrait) {
+    h1 { --measure: 100cqi; } h1 br { display: inline; } h1 span + span { margin-top: 0.12em; }
+    .one { font-size: calc(var(--measure) / 4.55); line-height: 1.02; } .two { font-size: calc(var(--measure) / 7.3); line-height: 1.16; }
+  }
+  @media (max-width: 47.99rem) {
+    .hero { min-height: calc(100svh - 7rem - 2.6rem); }
+    .folio { font-size: 0.72rem; }
+    .band { flex-direction: column; align-items: start; gap: 0.75rem; } .hero + :global(.shelf) { margin-top: -4.5rem; } .band { padding-bottom: 6rem; }
+  }
+</style>

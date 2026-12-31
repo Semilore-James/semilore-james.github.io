@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import Contact from '../components/Contact.astro';
+---
+<Base title="Contact" description="Something isn't working as it should? Get in touch with Semilore Atolagbe about operations, business systems, internal tools or reporting.">
+  <div class="page"><Contact level="h1" />
+    <section class="helps" aria-labelledby="helps"><h2 id="helps">What helps me reply usefully</h2>
+      <ul><li>What should be happening, and what happens now</li><li>Who feels it most when it goes wrong</li><li>The tools you already use, even if that is a notebook and WhatsApp</li></ul>
+      <p>You don't need to know the solution. A rough description is enough to start.</p></section>
+  </div>
+</Base>
+<style>.page :global(.slip) { box-shadow: 0 1px 2px rgb(45 30 15 / .22), 0 18px 34px -24px rgb(45 30 15 / .4); } .helps { margin-top: clamp(3rem, 7vw, 5rem); padding-top: 2rem; border-top: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1rem clamp(2rem, 6vw, 6rem); max-width: 80rem; } .helps h2 { font-size: 1.6rem; } ul { margin: 0; padding-left: 1.2em; } li + li { margin-top: .5rem; } li::marker { color: var(--oxblood); } .helps p { grid-column: 2; } @media (max-width: 48rem) { .helps { grid-template-columns: 1fr; } .helps p { grid-column: 1; } }</style>

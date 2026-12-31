@@ -1,0 +1,67 @@
+---
+/** The text of every book, and the dialog it is read in. */
+import { Image } from 'astro:assets';
+import { getWorks, getWriting, longDate, minutes, pieceHref, workHref } from '../data/library.ts';
+const works = (await getWorks()).filter((w) => w.data.book), writing = (await getWriting()).filter((p) => p.data.book);
+const rows = [['problem', 'The problem'], ['role', 'My role'], ['approach', 'The approach'], ['implementation', 'What I put in place'], ['result', 'The result'], ['lesson', 'What I learned']] as const;
+---
+{works.map(({ id, data: d }, i) => <template data-text={id}>
+  <div class="side">
+    <p class="kind">{d.kind}, {d.years}</p>
+    <h2 id="reading" tabindex="-1" autofocus>{d.title}</h2>
+    <p class="opening">{d.summary}</p>
+    {d.plate ? <figure>{d.plate.src.format === 'svg' ? <img src={d.plate.src.src} width={d.plate.src.width} height={d.plate.src.height} alt={d.plate.alt} loading="lazy"> : <Image src={d.plate.src} alt={d.plate.alt} width={900} loading="lazy" />}<figcaption>{d.plate.caption}</figcaption></figure>
+      : <p class="with"><b>Involved</b> {d.tools.join(', ')}</p>}
+  </div>
+  <div class="side">
+    <dl>{d.panel && rows.map(([k, t]) => <div><dt>{t}</dt><dd>{d.panel![k]}</dd></div>)}</dl>
+    <p class="on"><a href={workHref(works[i])}>Read the full case study</a></p>
+  </div>
+</template>)}
+{writing.map((p) => <template data-text={p.id}>
+  <div class="side">
+    <p class="kind">{p.data.simulated ? 'Practice project' : p.data.category}, {longDate(p.data.date)}</p>
+    <h2 id="reading" tabindex="-1" autofocus>{p.data.title}</h2>
+    <p class="opening">{p.data.intro}</p>
+  </div>
+  <div class="side">
+    <dl>{p.data.panel.map((s) => <div><dt>{s.heading}</dt><dd>{s.text}</dd></div>)}</dl>
+    <p class="on"><a href={pieceHref(p)}>{p.data.linkText ?? 'Read the essay'}</a>{!p.data.href && <span>{minutes(p.body)} minute read</span>}</p>
+  </div>
+</template>)}
+
+<dialog id="reader" aria-labelledby="reading">
+  <div class="pages"></div>
+  <div class="controls">
+    <button type="button" data-go="-1"><span aria-hidden="true">←</span> <span class="what">Previous</span></button>
+    <button type="button" data-close>Put it back</button>
+    <button type="button" data-go="1"><span class="what">Next</span> <span aria-hidden="true">→</span></button>
+  </div>
+</dialog>
+<style is:global>
+  html.reading { overflow: hidden; }
+  #reader { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: #2b261e; overflow: hidden; z-index: 70; }
+  #reader::backdrop { background: none; }
+  #reader .pages { opacity: 0; font-family: var(--text); line-height: 1.5; }
+  .side { position: absolute; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .side h2:focus { outline: none; } .side h2 { font-size: 2.05em; line-height: 1.08; margin: 0.35em 0 0.55em; }
+  .side .kind, .side dt, .side figcaption, .side .with, .side .on { font-family: var(--sans); }
+  .side .kind { font-size: 0.93em; color: #645b4b; }
+  .side .opening { font-size: 1.14em; line-height: 1.48; }
+  .side figure { margin: 1.5em 0 0; } .side figure img { border-radius: 2px; width: 100%; background: #e2dac8; } .side figcaption { font-size: 0.86em; line-height: 1.4; color: #645b4b; margin-top: 0.55em; }
+  .side [hidden] { display: none; } .side dl:not(:only-child) { margin-top: 1.4em; } .side + .side dl { margin-top: 0 !important; }
+  .side .with { margin-top: 1.4em; padding-top: 1.1em; border-top: 1px solid #cfc6b2; }
+  .side dl { margin: 0; display: grid; gap: 0.95em; } .side dt { font-weight: 700; font-size: 0.93em; color: var(--oxblood); } .side dd { margin: 0.12em 0 0; }
+  .side .on { margin-top: 1.4em; display: flex; flex-wrap: wrap; gap: .2em 1.4em; align-items: baseline; color: #645b4b; } .side .on a { font-weight: 700; font-size: 1.06em; color: #2b261e; padding-block: .35em; }
+  /* The whole page as one sheet: phones, short screens */
+  #reader.sheet .pages { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: #f4efe3; padding: clamp(1.75rem, 6vw, 3rem) clamp(1.35rem, 6vw, 4rem) 6.5rem; font-size: 1.0625rem; }
+  #reader.sheet .side { position: static; overflow: visible; max-width: 38rem; margin-inline: auto; } #reader.sheet .side + .side { margin-top: 1.9rem; padding-top: 1.7rem; border-top: 1px solid #cfc6b2; }
+  /* The same spread, drawn flat when there is no 3D */
+  #reader.flat { background: rgb(239 235 224 / .94); animation: arrive .25s; } #reader.flat .pages { opacity: 1; }
+  #reader.flat:not(.sheet) .pages { position: absolute; background: linear-gradient(90deg, #f4efe3 46%, #dcd1bc 50%, #f4efe3 54%); box-shadow: 0 0 0 .7rem var(--cloth, #333), 0 24px 50px -12px rgb(45 30 15 / .5); border-radius: 2px; }
+  @keyframes arrive { from { opacity: 0; } }
+  .controls { position: absolute; left: 50%; bottom: max(0.9rem, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; background: var(--ink); color: var(--paper); border-radius: 3px; box-shadow: 0 8px 22px -8px rgb(20 10 0 / .6); }
+  .controls button { background: none; border: 0; padding: 0.7rem 1.15rem; min-height: 2.9rem; cursor: pointer; font-weight: 600; white-space: nowrap; } .controls button + button { border-left: 1px solid rgb(239 235 224 / .25); }
+  .controls button:hover { background: var(--oxblood); } .controls button:focus-visible { outline: 3px solid var(--gilt); outline-offset: -4px; }
+  @media (max-width: 26rem) { .controls .what { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+</style>

@@ -1,0 +1,77 @@
+/*
+ * The homepage's visual language: a bound, printed publication.
+ * Loaded by the homepage only. <html class="press"> switches it on.
+ * Every rule starts with html.press, which outranks the shared styles in whatever order the files load.
+ */
+html.press {
+  /* Colour: paper, ink, one printed colour. The rest of the palette belongs to the books. */
+  --cream: #f3e9d9; --charcoal: #202624;
+  --amber: #e8b477; --gold: #d4ae64; --stone: #bebdb0;
+  --teal: #509796; --terracotta: #d1615f; --leaf: #60996b; --sky: #86bce1;
+  /* Darker cuts, for small type on cream (5:1 or better) */
+  --terracotta-ink: #a8413f; --neutral-ink: #5c615a;
+
+  /* Type: Libre Baskerville to read, Space Mono to label */
+  --display: 'Libre Baskerville Variable', 'Libre Baskerville', Baskerville, Georgia, serif;
+  --label: 'Space Mono', 'Courier New', monospace;
+  --step-label: 0.875rem; --step-body: 1.0625rem; --step-lead: clamp(1.15rem, 0.95rem + 0.85vw, 1.6rem); --step-title: clamp(2rem, 1.2rem + 3.2vw, 3.7rem);
+  --tight: -0.035em; --lockup: -0.045em;
+
+  /* Space and rules */
+  --gap-s: 0.75rem; --gap-m: 1.5rem; --gap-l: clamp(2rem, 4vw, 3.5rem); --gap-xl: clamp(3.5rem, 8vw, 7rem);
+  --hair: 1px solid currentColor; --heavy: 4px solid currentColor;
+
+  /* The shared components speak in these names */
+  --paper: var(--cream); --sheet: #fbf5ea; --ink: var(--charcoal); --soft: var(--neutral-ink); --rule: #cfc3ad;
+  --oxblood: var(--terracotta-ink); --green: var(--charcoal); --gilt: var(--gold);
+  --serif: var(--display); --text: var(--display); --sans: var(--label);
+}
+html.press { font: 400 var(--step-body)/1.65 var(--display); }
+html.press ::selection { background: var(--amber); }
+html.press h1, html.press h2, html.press h3 { font-weight: 700; letter-spacing: var(--tight); }
+html.press .skip { font-family: var(--label); }
+
+/* One way for every link and button to answer: a rule that thickens, a block of amber */
+html.press a { text-decoration-color: var(--terracotta); }
+html.press .button { background: var(--ink); color: var(--cream); font: 700 var(--step-label)/1.4 var(--label); border-radius: 0; padding: 0.95rem 1.4rem; }
+html.press .button:hover { background: var(--amber); color: var(--ink); }
+
+/* Masthead */
+html.press .head { align-items: end; padding: 1.5rem 0 0.8rem; margin-inline: var(--edge); border-bottom: var(--heavy); }
+html.press .head .name { font-weight: 700; font-size: clamp(1.3rem, 1rem + 0.9vw, 1.75rem); line-height: 1.1; letter-spacing: var(--tight); padding-block: 0.25rem; }
+html.press .head ul { font: 400 var(--step-label)/1.4 var(--label); gap: 0 clamp(0.9rem, 2.2vw, 2rem); }
+html.press .head li a { padding: 0.6rem 0 0.35rem; background: linear-gradient(var(--amber) 0 0) 0 100% / 0 0.5rem no-repeat; transition: background-size .22s ease-out; }
+html.press .head li a:hover, html.press .head li a:focus-visible, html.press .head li a[aria-current] { text-decoration: none; background-size: 100% 0.5rem; }
+
+/* The open book */
+html.press #reader { color: var(--ink); }
+html.press #reader .pages { line-height: 1.55; }
+html.press .side .kind { font-size: 0.8em; line-height: 1.4; color: var(--ink); border-bottom: 1px solid; padding-bottom: 0.7em; }
+html.press .side h2 { font-size: 2em; line-height: 1.12; margin: 0.75em 0 0.6em; }
+html.press .side .opening { font-size: 1.06em; line-height: 1.6; }
+html.press .side dt { font-size: 0.78em; font-weight: 700; line-height: 1.5; } html.press .side dd { font-size: 0.93em; line-height: 1.55; }
+html.press .side dl { gap: 0.8em; } html.press .side dl > div + div { border-top: 1px solid var(--rule); padding-top: 0.7em; }
+html.press .side figure img { border-radius: 0; } html.press .side figcaption { font-size: 0.74em; line-height: 1.5; color: var(--neutral-ink); }
+html.press .side .with { font-size: 0.82em; border-color: var(--rule); } html.press .side .on { font-size: 0.86em; color: var(--neutral-ink); }
+html.press .side .on a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 0.35em; } html.press .side .on a:hover { background: var(--amber); }
+html.press .controls { background: var(--ink); color: var(--cream); border-radius: 0; font: 700 var(--step-label)/1.4 var(--label); }
+html.press .controls button:hover { background: var(--amber); color: var(--ink); }
+html.press #reader.sheet .pages { background: var(--sheet); }
+html.press #reader.flat { background: rgb(243 233 217 / .95); }
+html.press #reader.flat:not(.sheet) .pages { background: linear-gradient(90deg, var(--sheet) 46%, #ddcfb8 50%, var(--sheet) 54%); }
+
+/* Back cover, and the enquiry as a library catalogue card */
+html.press .ask { font-size: var(--step-title); line-height: 1.1; }
+html.press .enquiry .intro { font-size: 1.1rem; line-height: 1.7; }
+html.press .enquiry dl { gap: 0 2.2rem; } html.press .enquiry dl > div { border-top: 1px solid rgb(212 174 100 / .55); padding: 1rem 0 1.3rem; }
+html.press .enquiry dt { font-weight: 700; font-size: 1rem; } html.press .enquiry dd { font-size: 0.95rem; line-height: 1.6; opacity: 1; color: var(--stone); }
+html.press .ways { font: 700 var(--step-label)/1.4 var(--label); } html.press .ways a { padding-block: 0.8rem; }
+html.press .slip { border-radius: 0; box-shadow: none; padding-bottom: 3.6rem; position: relative; background: radial-gradient(circle at 50% calc(100% - 1.75rem), var(--charcoal) 0.55rem, transparent calc(0.55rem + 1px)), var(--sheet); }
+html.press .slip-title { font-weight: 700; letter-spacing: var(--tight); border-bottom: 2px solid var(--terracotta); }
+html.press .slip label { font: 400 var(--step-label)/1.4 var(--label); }
+html.press .slip :is(input, select, textarea) { font: 400 1rem/1.6 var(--display); background-color: transparent; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 0.5rem 0.1rem; }
+html.press .slip :is(input, select, textarea):focus { background-color: #f8e6c8; }
+html.press .slip .copy, html.press .slip .note { font: 400 0.8125rem/1.55 var(--label); }
+
+@media (max-width: 40rem) { html.press .head { padding: 1rem 0 0.5rem; } html.press .head ul { font-size: 0.8125rem; gap: 0 0.5rem; } }
+@media (max-width: 23.5rem) { html.press .head ul { font-size: 0.6875rem; letter-spacing: -0.03em; gap: 0 0.2rem; } }

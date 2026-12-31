@@ -1,0 +1,23 @@
+---
+/** The CV as a page. `npm run cv` prints it to public/Semilore_Atolagbe_CV.pdf. Not linked and not indexed. */
+import '@fontsource-variable/besley/wght.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
+import { CV_PROJECTS, EDUCATION, PLACES, SKILLS } from '../data/experience.ts';
+import { SITE } from '../data/site.ts';
+const short = (u: string) => u.replace(/^https:\/\/(www\.)?/, '');
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Semilore Atolagbe, CV</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>
+  <header><h1>Semilore Atolagbe</h1><p>Business systems implementation, business analysis and product operations</p>
+    <p class="to">{SITE.location}{SITE.email && <>, <a href={`mailto:${SITE.email}`}>{SITE.email}</a></>}<br><a href={SITE.linkedin}>{short(SITE.linkedin)}</a>, <a href={SITE.github}>{short(SITE.github)}</a>, <a href={Astro.site!.href}>{short(Astro.site!.href).replace(/\/$/, '')}</a></p></header>
+  <h2>Experience</h2>
+  {PLACES.map((p) => p.roles.map((r) => <section><div class="line"><h3>{r.title}, {p.name}</h3><span>{r.dates}</span></div><p class="where">{p.where}</p><ul>{r.points.map((x) => <li>{x}</li>)}</ul></section>))}
+  <p class="where">Some roles ran at the same time, on part-time or contract arrangements.</p>
+  <h2>Projects</h2>{CV_PROJECTS.map((p) => <p class="item"><b>{p.title}.</b> {p.text} <a href={`https://${p.link}`}>{p.link}</a></p>)}
+  <h2>Education</h2>{EDUCATION.map((e) => <div class="line"><p><b>{e.title}</b>, {e.place}</p><span>{e.date}</span></div>)}
+  <h2>Skills and tools</h2>{SKILLS.map((s) => <p class="item"><b>{s.title}.</b> {s.text}</p>)}
+</body></html>
+<style is:global>
+  @page { size: A4; margin: 15mm 17mm; } html { font: 9.7pt/1.42 'Hanken Grotesk Variable', Arial, sans-serif; color: #25221d; } body { margin: 0 auto; max-width: 176mm; } p, ul, h1, h2, h3 { margin: 0; } a { color: inherit; }
+  h1 { font: 600 21pt/1.1 'Besley Variable', serif; } header p { margin-top: 1.3mm; } .to { font-size: 9.2pt; } h2 { font: 600 11.5pt/1.2 'Besley Variable', serif; margin: 5mm 0 1.8mm; padding-bottom: 1mm; border-bottom: .3mm solid #7a2e3a; break-after: avoid; } h3 { font-size: 10.2pt; font-weight: 700; }
+  section { margin-bottom: 2.7mm; break-inside: avoid; } .line { display: flex; justify-content: space-between; gap: 6mm; } .line span, .where { color: #5b5447; } ul { padding-left: 4mm; margin-top: .6mm; } .item { margin-bottom: 1.4mm; }
+</style>

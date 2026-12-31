@@ -1,0 +1,39 @@
+{
+  "name": "semilore-james.github.io",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test tests/unit/*.test.ts",
+    "test:site": "playwright test --trace off",
+    "verify": "npm run check && npm test && npm run build && npm run test:site",
+    "poster": "node tools/poster.mjs",
+    "cv": "node tools/cv.mjs",
+    "assets": "python tools/blender/build.py"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/besley": "^6.0.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.2",
+    "@fontsource-variable/libre-baskerville": "^6.0.2",
+    "@fontsource-variable/literata": "^6.0.3",
+    "@fontsource/anton": "^6.0.2",
+    "@fontsource/space-mono": "^6.0.2",
+    "astro": "^7.5.5",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^6.0.3"
+  }
+}
